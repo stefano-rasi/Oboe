@@ -4,16 +4,16 @@ from functools import cached_property
 import cadquery as cq
 
 class Shawm:
-    BODY_LENGTH = 393.2
+    BODY_LENGTH = 395
 
-    WALL_THICKNESS = 3
+    WALL_THICKNESS = 1.5
 
     JOINT_LENGTH = 15
     JOINT_THICKNESS = 1.5
     JOINT_CLEARANCE = 0.05
 
     TONE_HOLE_BORE_RATIO = 0.55
-    TONE_HOLE_POSITIONS = (104.8, 143.8, 186.9, 237.0, 260.2, 315.9)
+    TONE_HOLE_POSITIONS = (108, 147, 191, 240, 265, 321)
 
     REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
