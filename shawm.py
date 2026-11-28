@@ -3,25 +3,25 @@ from functools import cached_property
 import cadquery as cq
 
 class Shawm:
-    BORE_TOP_DIAMETER = 3
-    BORE_BOTTOM_DIAMETER = 6
+    BODY_LENGTH = 340
 
     WALL_THICKNESS = 1.5
 
-    REED_SOCKET_DIAMETER = 7.2
-    REED_SOCKET_LENGTH = 20
-
-    BODY_LENGTH = 340
-
     JOINT_LENGTH = 15
     JOINT_THICKNESS = 1.5
+
+    JOINT_CLEARANCE = 0.05
+
+    REED_SOCKET_LENGTH = 20
+    REED_SOCKET_DIAMETER = 7.2
+
+    BORE_TOP_DIAMETER = 3
+    BORE_BOTTOM_DIAMETER = 6
 
     TONE_HOLE_DIAMETER = 3
     TONE_HOLE_POSITIONS = (100, 140, 180, 220, 260, 300)
 
     BODY_SPLIT_AFTER_HOLE = 3
-
-    JOINT_CLEARANCE = 0.05
 
     def __init__(self):
         self.length = self.BODY_LENGTH + self.REED_SOCKET_LENGTH
@@ -93,12 +93,7 @@ class Shawm:
     def lower_body(self):
         return self.segment(0, self.body_joint_z)
 
-GREEN = 'hsl(120, 100%, 50%)'
-YELLOW = 'hsl(60, 100%, 50%)'
-
-OPACITY = 0.5
-
 shawm = Shawm()
 
-show_object(shawm.upper_body(), YELLOW, OPACITY)
-show_object(shawm.lower_body(), GREEN, OPACITY)
+show_object(shawm.upper_body())
+show_object(shawm.lower_body())
