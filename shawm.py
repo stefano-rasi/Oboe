@@ -4,7 +4,7 @@ from functools import cached_property
 import cadquery as cq
 
 class Shawm:
-    BODY_LENGTH = 390.4
+    BODY_LENGTH = 393.2
 
     WALL_THICKNESS = 3
 
@@ -12,14 +12,8 @@ class Shawm:
     JOINT_THICKNESS = 1.5
     JOINT_CLEARANCE = 0.05
 
-    TONE_HOLES = (
-        (114.9, 8.5),
-        (148.3, 6),
-        (183.3, 4.5),
-        (234.6, 5.5),
-        (264.9, 8.5),
-        (301.2, 4.5)
-    )
+    TONE_HOLE_BORE_RATIO = 0.55
+    TONE_HOLE_POSITIONS = (104.8, 143.8, 186.9, 237.0, 260.2, 315.9)
 
     REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
@@ -39,7 +33,7 @@ class Shawm:
 
         split = self.BODY_SPLIT_AFTER_HOLE
 
-        self.body_joint_z = self.z((self.TONE_HOLES[split - 1][0] + self.TONE_HOLES[split][0]) / 2)
+        self.body_joint_z = self.z((self.TONE_HOLE_POSITIONS[split - 1] + self.TONE_HOLE_POSITIONS[split]) / 2)
 
     def z(self, position_from_reed_socket):
         return self.BODY_LENGTH - position_from_reed_socket
@@ -90,8 +84,10 @@ class Shawm:
 
         tube = outside.cut(bore)
 
-        for position, diameter in self.TONE_HOLES:
-            tube = tube.cut(self.hole(diameter, self.z(position)))
+        for position in self.TONE_HOLE_POSITIONS:
+            z = self.z(position)
+
+            tube = tube.cut(self.hole(2 * self.bore_radius(z) * self.TONE_HOLE_BORE_RATIO, z))
 
         return tube
 
