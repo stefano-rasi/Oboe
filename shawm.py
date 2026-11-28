@@ -84,11 +84,15 @@ class Shawm:
 
         return piece
 
-    def socket(self, z):
-        return self.pipe(self.socket_outer_radius, self.socket_radius, self.JOINT_LENGTH).translate((0, 0, z - self.JOINT_LENGTH/2))
+    def socket(self, z, bonded_below):
+        sleeve = self.pipe(self.socket_outer_radius, self.socket_radius, self.JOINT_LENGTH)
+
+        bond = self.pipe(self.socket_radius, self.outer_radius, self.JOINT_LENGTH/2).translate((0, 0, 0 if bonded_below else self.JOINT_LENGTH/2))
+
+        return sleeve.union(bond).translate((0, 0, z - self.JOINT_LENGTH/2))
 
     def upper_body(self):
-        return self.segment(self.body_joint_z).union(self.socket(self.body_joint_z))
+        return self.segment(self.body_joint_z).union(self.socket(self.body_joint_z, bonded_below=False))
 
     def lower_body(self):
         return self.segment(0, self.body_joint_z)
