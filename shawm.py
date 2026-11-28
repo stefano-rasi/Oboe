@@ -1,3 +1,4 @@
+from math import radians, tan
 from functools import cached_property
 
 import cadquery as cq
@@ -15,8 +16,8 @@ class Shawm:
     REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
 
-    BORE_TOP_DIAMETER = 3
-    BORE_BOTTOM_DIAMETER = 6
+    STAPLE_BORE_DIAMETER = 4.7
+    BORE_HALF_ANGLE_DEGREES = 0.71
 
     TONE_HOLE_DIAMETER = 3
     TONE_HOLE_POSITIONS = (100, 140, 180, 220, 260, 300)
@@ -26,10 +27,9 @@ class Shawm:
     def __init__(self):
         self.length = self.BODY_LENGTH + self.REED_SOCKET_LENGTH
 
-        self.outer_radius = self.REED_SOCKET_DIAMETER/2 + self.WALL_THICKNESS
+        self.bore_taper = 2 * tan(radians(self.BORE_HALF_ANGLE_DEGREES))
 
-        self.socket_radius = self.outer_radius + self.JOINT_CLEARANCE
-        self.socket_outer_radius = self.outer_radius + self.JOINT_THICKNESS
+        self.reed_socket_outer_radius = self.REED_SOCKET_DIAMETER/2 + self.WALL_THICKNESS
 
         split = self.BODY_SPLIT_AFTER_HOLE
 
@@ -38,35 +38,51 @@ class Shawm:
     def z(self, position_from_reed_socket):
         return self.BODY_LENGTH - position_from_reed_socket
 
-    def pipe(self, outer_radius, inner_radius, height):
-        return cq.Workplane('XY').circle(outer_radius).circle(inner_radius).extrude(height)
+    def bore_radius(self, z):
+        return (self.STAPLE_BORE_DIAMETER + (self.BODY_LENGTH - z) * self.bore_taper) / 2
 
-    def cone(self, bottom_diameter, top_diameter, height):
-        return (
-            cq.Workplane('XY')
-            .circle(bottom_diameter/2)
-            .workplane(offset=height)
-            .circle(top_diameter/2)
-            .loft(combine=True)
-        )
+    def outer_radius(self, z):
+        return self.bore_radius(z) + self.WALL_THICKNESS
+
+    def revolve(self, points):
+        return cq.Workplane('XZ').polyline(points).close().revolve(360, (0, 0, 0), (0, 1, 0))
+
+    def ring(self, inner_radius, outer_radius, z_from, z_to):
+        return self.revolve([
+            (inner_radius(z_from), z_from),
+            (outer_radius(z_from), z_from),
+            (outer_radius(z_to), z_to),
+            (inner_radius(z_to), z_to)
+        ])
 
     def hole(self, diameter, z):
-        return cq.Workplane('YZ').circle(diameter/2).extrude(self.outer_radius).translate((0, 0, z))
+        return cq.Workplane('YZ').circle(diameter/2).extrude(self.outer_radius(0)).translate((0, 0, z))
 
     @cached_property
     def tube(self):
-        tube = (
-            cq.Workplane('XY')
-            .circle(self.outer_radius)
-            .extrude(self.length)
-            .cut(self.cone(self.BORE_BOTTOM_DIAMETER, self.BORE_TOP_DIAMETER, self.length))
-            .cut(
-                cq.Workplane('XY')
-                .circle(self.REED_SOCKET_DIAMETER/2)
-                .extrude(self.REED_SOCKET_LENGTH)
-                .translate((0, 0, self.BODY_LENGTH))
-            )
-        )
+        overshoot = 1
+
+        collar_z = self.BODY_LENGTH - (self.reed_socket_outer_radius - self.outer_radius(self.BODY_LENGTH))
+
+        outside = self.revolve([
+            (0, 0),
+            (self.outer_radius(0), 0),
+            (self.outer_radius(collar_z), collar_z),
+            (self.reed_socket_outer_radius, self.BODY_LENGTH),
+            (self.reed_socket_outer_radius, self.length),
+            (0, self.length)
+        ])
+
+        bore = self.revolve([
+            (0, -overshoot),
+            (self.bore_radius(-overshoot), -overshoot),
+            (self.bore_radius(self.BODY_LENGTH), self.BODY_LENGTH),
+            (self.REED_SOCKET_DIAMETER/2, self.BODY_LENGTH),
+            (self.REED_SOCKET_DIAMETER/2, self.length + overshoot),
+            (0, self.length + overshoot)
+        ])
+
+        tube = outside.cut(bore)
 
         for position in self.TONE_HOLE_POSITIONS:
             tube = tube.cut(self.hole(self.TONE_HOLE_DIAMETER, self.z(position)))
@@ -85,11 +101,21 @@ class Shawm:
         return piece
 
     def socket(self, z, bonded_below):
-        sleeve = self.pipe(self.socket_outer_radius, self.socket_radius, self.JOINT_LENGTH)
+        sleeve = self.ring(
+            lambda z: self.outer_radius(z) + self.JOINT_CLEARANCE,
+            lambda z: self.outer_radius(z) + self.JOINT_THICKNESS,
+            z - self.JOINT_LENGTH/2,
+            z + self.JOINT_LENGTH/2
+        )
 
-        bond = self.pipe(self.socket_radius, self.outer_radius, self.JOINT_LENGTH/2).translate((0, 0, 0 if bonded_below else self.JOINT_LENGTH/2))
+        bond = self.ring(
+            lambda z: self.outer_radius(z) - self.WALL_THICKNESS/2,
+            lambda z: self.outer_radius(z) + self.JOINT_CLEARANCE,
+            z - self.JOINT_LENGTH/2 if bonded_below else z,
+            z if bonded_below else z + self.JOINT_LENGTH/2
+        )
 
-        return sleeve.union(bond).translate((0, 0, z - self.JOINT_LENGTH/2))
+        return sleeve.union(bond)
 
     def upper_body(self):
         return self.segment(self.body_joint_z).union(self.socket(self.body_joint_z, bonded_below=False))
