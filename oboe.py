@@ -125,7 +125,7 @@ class Oboe:
     def lower_body(self):
         return self.segment(0, self.body_joint_z)
 
-BLUE = 'hsl(200, 75%, 50%)'
+BLUE = 'hsl(208, 80%, 44%)'
 
 oboe = Oboe()
 
