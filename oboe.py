@@ -3,7 +3,7 @@ from functools import cached_property
 
 import cadquery as cq
 
-class Shawm:
+class Oboe:
     BODY_LENGTH = 395
 
     WALL_THICKNESS = 1.5
@@ -125,7 +125,9 @@ class Shawm:
     def lower_body(self):
         return self.segment(0, self.body_joint_z)
 
-shawm = Shawm()
+BLUE = 'hsl(200, 75%, 50%)'
 
-show_object(shawm.upper_body())
-show_object(shawm.lower_body())
+oboe = Oboe()
+
+show_object(oboe.upper_body(), BLUE)
+show_object(oboe.lower_body(), BLUE)
