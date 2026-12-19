@@ -21,6 +21,7 @@ MAX_HOLE_DIAMETER = 8
 
 TAPER_WEIGHT = 3
 LAYOUT_WEIGHT = 20
+CHROMATIC_WEIGHT = 0.3
 
 
 def reference_offset():
@@ -39,6 +40,25 @@ def requests(offset):
     return [(fingering, acoustics.note_frequency(name) * 2 ** (offset / 1200)) for fingering, name in acoustics.SCALE]
 
 
+def chromatic_requests(offset):
+    return [(fingering, acoustics.note_frequency(name) * 2 ** (offset / 1200)) for name, fingerings in acoustics.CHROMATIC for fingering in fingerings]
+
+
+def best_chromatic(cents):
+    best = []
+
+    start = 0
+
+    for name, fingerings in acoustics.CHROMATIC:
+        options = list(zip(fingerings, cents[start:start + len(fingerings)]))
+
+        best.append((name, *min(options, key=lambda option: abs(option[1]))))
+
+        start += len(fingerings)
+
+    return best
+
+
 def outer_diameters(model):
     return [model.outer_diameter(model.oboe.z(position), diameter) for position, diameter in zip(model.positions, model.diameters)]
 
@@ -55,12 +75,12 @@ def vent_minimum(oboe, positions, outers):
     return positions[-1] + outers[-1] / 2 + oboe.bulb_length + 2 * VENT_MARGIN + oboe.VENT_HOLE_DIAMETER / 2
 
 
-def layout(x, split):
+def layout(x, split, count):
     first, finger, hand, gap, vent, shift, drop = x[:7]
 
     upper = [first + finger * index for index in range(split)]
 
-    lower = [upper[-1] + gap + hand * index for index in range(len(x) - 7 - split)]
+    lower = [upper[-1] + gap + hand * index for index in range(count - split)]
 
     lower[1:-1] = [position + shift for position in lower[1:-1]]
 
@@ -78,8 +98,13 @@ def equalize(model, offset):
 
     targets = requests(offset)
 
+    chromatic = chromatic_requests(offset)
+
     def apply(x):
-        model.vent_position, model.positions, model.diameters = layout(x, split)
+        model.vent_position, model.positions, model.diameters = layout(x, split, count)
+
+        for number in model.split_holes:
+            model.diameters[number - 1] = model.outer_diameter(oboe.z(model.positions[number - 1]), 0)
 
     def residuals(x):
         apply(x)
@@ -100,7 +125,13 @@ def equalize(model, offset):
 
         tapers = [inner - outer for inner, outer in zip(model.diameters, outers)]
 
-        return model.quick_cents(targets) + [TAPER_WEIGHT * taper for taper in tapers] + [LAYOUT_WEIGHT * error for error in layout_errors]
+        cents = model.quick_cents(targets + chromatic)
+
+        scale = cents[:len(targets)]
+
+        crosses = [CHROMATIC_WEIGHT * error for _, _, error in best_chromatic(cents[len(targets):])]
+
+        return scale + crosses + [TAPER_WEIGHT * taper for taper in tapers] + [LAYOUT_WEIGHT * error for error in layout_errors]
 
     positions = model.positions
 
@@ -124,7 +155,7 @@ def equalize(model, offset):
 
     apply(result.x)
 
-    return result, targets
+    return result, targets, chromatic
 
 
 def main():
@@ -134,7 +165,7 @@ def main():
 
     model = acoustics.Model(acoustics.load_oboe(path))
 
-    result, targets = equalize(model, offset)
+    result, targets, chromatic = equalize(model, offset)
 
     print(f'Reference {REFERENCE_COMMIT}: D4 at {offset:+.1f} cents, taken as D4')
     print(result.message)
@@ -152,6 +183,11 @@ def main():
         octave = f'{1200 * math.log2(found[1] / found[0]) - 1200:+.0f}' if len(found) > 1 else ''
 
         print(f'{fingering:<12}{name:<5}{cents:+6.1f} cents   octave {octave}')
+
+    print()
+
+    for name, fingering, cents in best_chromatic(model.quick_cents(chromatic)):
+        print(f'{fingering:<12}{name:<5}{cents:+6.1f} cents')
 
 
 if __name__ == '__main__':

@@ -37,7 +37,11 @@ class Oboe:
     FINIAL_CAP_LENGTH = 10
 
     VENT_HOLE_DIAMETER = 5
-    VENT_HOLE_POSITION = 374.4
+    VENT_HOLE_POSITION = 376.5
+
+    SPLIT_HOLES = (3, 5)
+    SPLIT_BRIDGE_WIDTH = 1.2
+    SPLIT_BRIDGE_DEPTH = 3
 
     REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
@@ -52,10 +56,10 @@ class Oboe:
     BORE_HALF_ANGLE_DEGREES = 0.71
 
     TONE_HOLE_MARGIN = 5
-    TONE_HOLE_POSITIONS = (97.6, 137.6, 177.6, 231.0, 256.3, 296.3)
+    TONE_HOLE_POSITIONS = (98.5, 138.5, 178.5, 231.5, 261.8, 301.8)
     TONE_HOLE_MIN_COLLAR = 0.8
     TONE_HOLE_OUTER_RATIO = 0.6
-    TONE_HOLE_INNER_DIAMETERS = (4.0, 4.8, 4.0, 5.6, 6.9, 2.9)
+    TONE_HOLE_INNER_DIAMETERS = (3.8, 4.4, 5.5, 6.4, 6.7, 4.0)
 
     TENON_TAPER = 0.2
     TENON_CHAMFER = 0.5
@@ -201,6 +205,16 @@ class Oboe:
 
         return bottom.fuse(cone).fuse(collar)
 
+    def split_hole(self, hole, outer_diameter, z):
+        hole = hole.val() if hasattr(hole, 'val') else hole
+
+        bridge = cq.Solid.makeBox(
+            self.SPLIT_BRIDGE_DEPTH + 1, self.SPLIT_BRIDGE_WIDTH, outer_diameter + 2,
+            cq.Vector(self.outer_radius(z) - self.SPLIT_BRIDGE_DEPTH, -self.SPLIT_BRIDGE_WIDTH/2, z - outer_diameter/2 - 1)
+        )
+
+        return hole.cut(bridge)
+
     def vent_holes(self):
         z = self.z(self.VENT_HOLE_POSITION)
 
@@ -246,7 +260,16 @@ class Oboe:
         tube = self.outside.cut(bore).cut(self.vent_holes())
 
         for index, (position, inner_diameter) in enumerate(zip(self.TONE_HOLE_POSITIONS, self.TONE_HOLE_INNER_DIAMETERS)):
-            tube = tube.cut(self.tapered_hole(inner_diameter, self.hole_outer_diameter(index), self.z(position)))
+            z = self.z(position)
+
+            outer_diameter = self.hole_outer_diameter(index)
+
+            hole = self.tapered_hole(inner_diameter, outer_diameter, z)
+
+            if index + 1 in self.SPLIT_HOLES:
+                hole = self.split_hole(hole, outer_diameter, z)
+
+            tube = tube.cut(hole)
 
         return tube
 

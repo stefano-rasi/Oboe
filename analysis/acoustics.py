@@ -23,18 +23,25 @@ QUICK_STEP_CENTS = 5
 QUICK_RANGE_CENTS = 200
 QUICK_REFINE_CENTS = 1
 
-CLOSED, OPEN = 0, 1
+CLOSED, OPEN, HALF = 0, 1, 2
 
 NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 SCALE = [
     ('xxx xxx', 'D4'),
     ('xxx xxo', 'E4'),
+    ('xxx xhx', 'F4'),
     ('xxx xoo', 'F#4'),
     ('xxx ooo', 'G4'),
+    ('xxh xxx', 'G#4'),
     ('xxo ooo', 'A4'),
     ('xoo ooo', 'B4'),
     ('ooo ooo', 'C#5'),
+]
+
+CHROMATIC = [
+    ('A#4', ['xox xxx', 'xox xxo', 'xox xoo', 'xox oxx']),
+    ('C5', ['oxx xxx', 'oxx xxo', 'oxx ooo', 'oxo xxx']),
 ]
 
 SPEED_OF_SOUND = 331.45 * math.sqrt(1 + TEMPERATURE / 273.15)
@@ -80,7 +87,7 @@ def inner_correction(hole_radius, bore_radius):
     return hole_radius * (0.822 - 0.095*d - 1.566*d**2 + 2.138*d**3 - 1.640*d**4 + 0.502*d**5)
 
 
-def shunt(frequency, bore_radius, hole_radius, outer_radius, chimney, collar, is_open):
+def shunt(frequency, bore_radius, hole_radius, outer_radius, chimney, collar, is_open, top_radius=None):
     k = wavenumber(frequency, hole_radius)
     zh = impedance(hole_radius)
 
@@ -89,13 +96,21 @@ def shunt(frequency, bore_radius, hole_radius, outer_radius, chimney, collar, is
     ratio = hole_radius / outer_radius
 
     if is_open:
-        length = (chimney - collar) * ratio + collar * ratio**2 + inner + HOLE_RADIATION_FACTOR * outer_radius * ratio**2
+        top = outer_radius if top_radius is None else top_radius
 
-        return 1j * zh * np.tan(k * length) + zh * (k.real * outer_radius)**2 / 4 * ratio**2
+        top_ratio = hole_radius / top
+
+        length = (chimney - collar) * ratio + collar * top_ratio**2 + inner + HOLE_RADIATION_FACTOR * top * top_ratio**2
+
+        return 1j * zh * np.tan(k * length) + zh * (k.real * top)**2 / 4 * top_ratio**2
 
     length = (chimney - collar) * (1 + 1/ratio + 1/ratio**2) / 3 + collar / ratio**2
 
     return -1j * zh / np.tan(k * length) + 1j * zh * k * inner
+
+
+def segment_area(radius, distance):
+    return radius**2 * math.acos(distance / radius) - distance * math.sqrt(radius**2 - distance**2)
 
 
 def note_frequency(name):
@@ -113,7 +128,7 @@ def note(frequency):
 
 
 def states(fingering):
-    return [{'x': CLOSED, 'o': OPEN}[c] for c in fingering.replace(' ', '')]
+    return [{'x': CLOSED, 'o': OPEN, 'h': HALF}[c] for c in fingering.replace(' ', '')]
 
 
 class Model:
@@ -135,6 +150,8 @@ class Model:
 
         self.vent_position = getattr(oboe, 'VENT_HOLE_POSITION', None)
 
+        self.split_holes = getattr(oboe, 'SPLIT_HOLES', ())
+
         self.top_radius = oboe.bore_radius(oboe.BODY_LENGTH)
 
         self.apex_length = self.top_radius / (oboe.bore_taper / 2)
@@ -155,6 +172,13 @@ class Model:
         collar = oboe.hole_collar(z, outer) if hasattr(oboe, 'hole_collar') else 0
 
         return diameter / 2, outer / 2, chimney, collar
+
+    def split_tops(self, outer_radius, collar):
+        half = segment_area(outer_radius, self.oboe.SPLIT_BRIDGE_WIDTH / 2)
+
+        full = 2 * half
+
+        return max(collar, self.oboe.SPLIT_BRIDGE_DEPTH), math.sqrt(full / math.pi), math.sqrt(half / math.pi)
 
     def holes(self):
         oboe = self.oboe
@@ -203,7 +227,14 @@ class Model:
                 if index is None:
                     hole = shunt(*args, True)
                 else:
-                    options = [shunt(*args, state == OPEN) for state in (CLOSED, OPEN)]
+                    if index + 1 in self.split_holes:
+                        collar_top, full, half = self.split_tops(outer, collar)
+
+                        split = (frequencies, bore, radius / 1000, outer / 1000, chimney / 1000, collar_top / 1000)
+
+                        options = [shunt(*args, False), shunt(*split, True, full / 1000), shunt(*split, True, half / 1000)]
+                    else:
+                        options = [shunt(*args, False), shunt(*args, True), shunt(*args, False)]
 
                     hole = np.choose(fingering_states[:, index][:, None], options)
 
