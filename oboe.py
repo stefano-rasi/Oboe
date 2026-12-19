@@ -11,12 +11,12 @@ class Tenon(Enum):
     RECESSED = auto()
 
 class Oboe:
-    BODY_LENGTH = 470
-
     BULB_LIP = 1
     BULB_RISE = 8
-    BULB_POWER = 1.5
-    BULB_HEIGHT = 4.5
+    BULB_POWER = 1.4
+    BULB_SWELL = 4.5
+
+    BODY_LENGTH = 470
 
     PROFILE_STEP = 1
 
@@ -24,19 +24,17 @@ class Oboe:
 
     BELL_WALL = 3
     BELL_POWER = 2
-    BELL_HEIGHT = 16
+    BELL_SWELL = 18
     BELL_LENGTH = 80
-    BELL_LIP_DEPTH = 4
-    BELL_LIP_LENGTH = 8
+    BELL_LIP_DEPTH = 7
+    BELL_LIP_POWER = 3
+    BELL_LIP_LENGTH = 30
 
     JOINT_DEPTH = 12
     JOINT_CLEARANCE = 0.05
 
-    FINIAL_TIP_WALL = 0.5
-    FINIAL_TIP_POWER = 8
-    FINIAL_CAP_HEIGHT = 2
-    FINIAL_CAP_LENGTH = 8
-    FINIAL_NECK_LENGTH = 30
+    FINIAL_CAP_SWELL = 4
+    FINIAL_CAP_LENGTH = 10
 
     VENT_HOLE_DIAMETER = 5
     VENT_HOLE_POSITION = 372.8
@@ -57,7 +55,7 @@ class Oboe:
     TONE_HOLE_POSITIONS = (97.6, 137.6, 177.6, 231.0, 256.3, 296.3)
     TONE_HOLE_MIN_COLLAR = 0.8
     TONE_HOLE_OUTER_RATIO = 0.6
-    TONE_HOLE_INNER_DIAMETERS = (4.5, 5.3, 4.6, 6.3, 7.3, 3.4)
+    TONE_HOLE_INNER_DIAMETERS = (4.5, 5.3, 4.5, 6.2, 7.6, 3.2)
 
     TENON_TAPER = 0.2
     TENON_CHAMFER = 0.5
@@ -75,7 +73,9 @@ class Oboe:
 
         self.bulb_length = self.JOINT_DEPTH + self.BULB_LIP + self.BULB_RISE
 
-        self.finial_bottom = self.length - self.FINIAL_CAP_LENGTH - self.FINIAL_NECK_LENGTH - self.bulb_length
+        first = self.z(self.TONE_HOLE_POSITIONS[0]) + self.hole_outer_diameter(0)/2
+
+        self.finial_bottom = (self.length - self.FINIAL_CAP_LENGTH + first)/2 - self.bulb_length/2
 
         split = self.BODY_SPLIT_AFTER_HOLE
 
@@ -86,9 +86,11 @@ class Oboe:
 
         self.body_joint_z = (above + below)/2 + self.bulb_length/2
 
-        joint_distance = above - self.body_joint_z
+        vent = self.z(self.VENT_HOLE_POSITION) + self.VENT_HOLE_DIAMETER/2
 
-        self.bell_joint_z = self.z(self.TONE_HOLE_POSITIONS[last]) - self.hole_outer_diameter(last)/2 - joint_distance
+        bottom = self.z(self.TONE_HOLE_POSITIONS[last]) - self.hole_outer_diameter(last)/2
+
+        self.bell_joint_z = (bottom + vent)/2 + self.bulb_length/2
 
         self.joints = (self.bell_joint_z, self.body_joint_z)
 
@@ -99,9 +101,9 @@ class Oboe:
         return (self.STAPLE_BORE_DIAMETER + (self.BODY_LENGTH - z) * self.bore_taper) / 2
 
     def bore_radius(self, z):
-        flare = self.tube_radius(0) + self.BELL_HEIGHT - self.BELL_WALL - self.cone_radius(0)
+        flare = self.tube_radius(0) + self.BELL_SWELL - self.BELL_WALL - self.cone_radius(0)
 
-        return self.cone_radius(z) + flare * self.bell_swell(z) / self.BELL_HEIGHT
+        return self.cone_radius(z) + flare * self.bell_swell(z) / self.BELL_SWELL
 
     def tube_radius(self, z):
         top = self.OUTER_TOP_DIAMETER/2
@@ -115,12 +117,10 @@ class Oboe:
     def hole_outer_diameter(self, index):
         return self.TONE_HOLE_OUTER_RATIO * 2 * self.cone_radius(self.z(self.TONE_HOLE_POSITIONS[index]))
 
-    def hole_collar(self, z, outer_diameter, inner_diameter):
+    def hole_collar(self, z, outer_diameter):
         radius = self.outer_radius(z)
 
-        sagitta = radius - math.sqrt(radius**2 - (outer_diameter/2)**2)
-
-        return sagitta + self.TONE_HOLE_MIN_COLLAR if inner_diameter > outer_diameter else sagitta
+        return radius - math.sqrt(radius**2 - (outer_diameter/2)**2) + self.TONE_HOLE_MIN_COLLAR
 
     def ease(self, t):
         t = min(max(t, 0), 1)
@@ -134,15 +134,15 @@ class Oboe:
         return height * math.sin(math.pi * sweep * (z - bottom) / (top - bottom)) ** power
 
     def bulb(self, z, bottom):
-        return self.onion(z, bottom, bottom + self.bulb_length, self.BULB_HEIGHT, 1, self.BULB_POWER)
+        return self.onion(z, bottom, bottom + self.bulb_length, self.BULB_SWELL, 1, self.BULB_POWER)
 
     def bell_swell(self, z):
         if z >= self.BELL_LENGTH:
             return 0
 
-        lip = self.BELL_LIP_DEPTH * (1 - self.ease(z / self.BELL_LIP_LENGTH))
+        lip = self.BELL_LIP_DEPTH * max(1 - z / self.BELL_LIP_LENGTH, 0) ** self.BELL_LIP_POWER
 
-        return self.BELL_HEIGHT * (1 - max(z, 0) / self.BELL_LENGTH) ** self.BELL_POWER - lip
+        return self.BELL_SWELL * (1 - max(z, 0) / self.BELL_LENGTH) ** self.BELL_POWER - lip
 
     def outer_radius(self, z):
         radius = self.tube_radius(z)
@@ -154,11 +154,7 @@ class Oboe:
 
         cap = self.length - self.FINIAL_CAP_LENGTH
 
-        radius += self.onion(z, cap, self.length, self.FINIAL_CAP_HEIGHT, 1, self.BULB_POWER)
-
-        tip = self.REED_SOCKET_DIAMETER/2 + self.FINIAL_TIP_WALL
-
-        radius += (tip - radius) * min(max((z - cap) / self.FINIAL_CAP_LENGTH, 0), 1) ** self.FINIAL_TIP_POWER
+        radius += self.FINIAL_CAP_SWELL * min(max((z - cap) / self.FINIAL_CAP_LENGTH, 0), 1) ** self.BELL_POWER
 
         return radius + self.bell_swell(z)
 
@@ -174,7 +170,7 @@ class Oboe:
         ])
 
     def slab(self, z_from, z_to):
-        radius = self.tube_radius(0) + self.BELL_HEIGHT + 10
+        radius = self.tube_radius(0) + self.BELL_SWELL + 10
 
         return cq.Workplane('XY').circle(radius).extrude(z_to - z_from).translate((0, 0, z_from))
 
@@ -195,7 +191,7 @@ class Oboe:
 
         top = self.outer_radius(z) + 1
 
-        collar_bottom = self.outer_radius(z) - self.hole_collar(z, outer_diameter, inner_diameter)
+        collar_bottom = self.outer_radius(z) - self.hole_collar(z, outer_diameter)
 
         bottom = self.hole_loft(inner_diameter, 0, inner_diameter, bore, z)
 

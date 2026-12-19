@@ -152,7 +152,7 @@ class Model:
 
         chimney = getattr(oboe, 'tube_radius', oboe.outer_radius)(z) - oboe.bore_radius(z)
 
-        collar = oboe.hole_collar(z, outer, diameter) if hasattr(oboe, 'hole_collar') else 0
+        collar = oboe.hole_collar(z, outer) if hasattr(oboe, 'hole_collar') else 0
 
         return diameter / 2, outer / 2, chimney, collar
 

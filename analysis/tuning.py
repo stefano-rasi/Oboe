@@ -52,13 +52,7 @@ def hand_gap_minimum(oboe, outers):
 
 
 def vent_minimum(oboe, positions, outers):
-    split = oboe.BODY_SPLIT_AFTER_HOLE
-
-    bulb = oboe.bulb_length
-
-    joint_distance = (positions[split] - positions[split - 1] - (outers[split - 1] + outers[split]) / 2 - bulb) / 2
-
-    return positions[-1] + outers[-1] / 2 + joint_distance + bulb + oboe.VENT_HOLE_DIAMETER / 2 + VENT_MARGIN
+    return positions[-1] + outers[-1] / 2 + oboe.bulb_length + 2 * VENT_MARGIN + oboe.VENT_HOLE_DIAMETER / 2
 
 
 def layout(x, split):
