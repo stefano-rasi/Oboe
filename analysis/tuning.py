@@ -46,7 +46,7 @@ def outer_diameters(model):
 def hand_gap_minimum(oboe, outers):
     split = oboe.BODY_SPLIT_AFTER_HOLE
 
-    bulb = oboe.JOINT_DEPTH + oboe.BULB_LIP + oboe.BULB_RISE
+    bulb = oboe.bulb_length
 
     return bulb + (outers[split - 1] + outers[split]) / 2 + 2 * oboe.TONE_HOLE_MARGIN
 
@@ -54,7 +54,7 @@ def hand_gap_minimum(oboe, outers):
 def vent_minimum(oboe, positions, outers):
     split = oboe.BODY_SPLIT_AFTER_HOLE
 
-    bulb = oboe.JOINT_DEPTH + oboe.BULB_LIP + oboe.BULB_RISE
+    bulb = oboe.bulb_length
 
     joint_distance = (positions[split] - positions[split - 1] - (outers[split - 1] + outers[split]) / 2 - bulb) / 2
 
