@@ -70,9 +70,10 @@ class Oboe:
     KEY_RINGS = (0, 1)
     KEY_PAD_LIFT = 2
     KEY_THICKNESS = 4
+    KEY_RECESS_DEPTH = 2
     KEY_TOUCH_RADIUS = 4.5
     KEY_TOUCH_LENGTH = 7
-    KEY_TILTS_DEGREES = (7, 5.5)
+    KEY_TILTS_DEGREES = (7, 2)
     KEY_OPEN_STANDING = (False, True)
     KEY_HOLE_POSITIONS = (346.3, 370.1)
     KEY_HOLE_DIAMETERS = (6.9, 7.1)
@@ -499,6 +500,10 @@ class Oboe:
 
         if closed:
             bar = bar.union(self.drop(touch, toward))
+        else:
+            step = magnet + toward * self.KEY_WIDTH/2
+
+            bar = bar.cut(cq.Workplane('YZ').rect(self.KEY_WIDTH + 2, abs(tip - step) + 2).extrude(self.KEY_RECESS_DEPTH).translate((0, 0, (step + tip + toward * 2)/2)))
 
         key = (
             bar
@@ -552,7 +557,7 @@ class Oboe:
 
         contact = self.z(self.LEVER_CONTACT_POSITION)
 
-        (z1, x1), (z2, x2) = self.rest_point(index, end, bottom), self.rest_point(index, touch, bottom)
+        (z1, x1), (z2, x2) = self.rest_point(index, end, bottom + self.KEY_RECESS_DEPTH), self.rest_point(index, touch, bottom + self.KEY_RECESS_DEPTH)
 
         top = x1 + (contact - z1) * (x2 - x1) / (z2 - z1) - self.LEVER_NUB_RADIUS
 
