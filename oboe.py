@@ -40,11 +40,6 @@ class Oboe:
     FINIAL_SWEEP = 0.8
     FINIAL_HEIGHT = 6.25
 
-    MARK_DEPTH = 0.3
-    MARK_SPACING = 2.5
-    MARK_DIAMETER = 1.5
-    MARK_TIP_DISTANCE = 5
-
     JOINT_DEPTH = 12
     JOINT_CLEARANCE = 0.05
 
@@ -260,59 +255,18 @@ class Oboe:
             (0, joint)
         ])
 
-    def dots(self, count, z, above_joint=False):
-        radius = self.outer_radius(z, above_joint)
-
-        dots = None
-
-        for index in range(count):
-            angle = math.degrees((index - (count - 1)/2) * self.MARK_SPACING / radius)
-
-            dot = (
-                cq.Workplane('YZ')
-                .circle(self.MARK_DIAMETER/2)
-                .extrude(self.MARK_DEPTH + 1)
-                .translate((radius - self.MARK_DEPTH, 0, z))
-                .rotate((0, 0, 0), (0, 0, 1), 180 + angle)
-            )
-
-            dots = dot if dots is None else dots.union(dot)
-
-        return dots
-
-    def joint_marks(self, count, joint):
-        female = self.dots(count, joint - self.JOINT_DEPTH/2)
-
-        male = self.dots(count, joint + self.bead_reach + self.MARK_TIP_DISTANCE, above_joint=True)
-
-        return female, male
-
     def upper_body(self):
-        upper_body = self.piece(self.body_joint_z, self.length).union(self.tenon_tube(self.body_joint_z))
-
-        _, male = self.joint_marks(1, self.body_joint_z)
-
-        return upper_body.cut(male)
+        return self.piece(self.body_joint_z, self.length).union(self.tenon_tube(self.body_joint_z))
 
     def lower_body(self):
-        lower_body = (
+        return (
             self.piece(self.bell_joint_z, self.body_joint_z)
             .cut(self.socket(self.body_joint_z))
             .union(self.tenon_tube(self.bell_joint_z))
         )
 
-        body_female, _ = self.joint_marks(1, self.body_joint_z)
-
-        _, bell_male = self.joint_marks(2, self.bell_joint_z)
-
-        return lower_body.cut(body_female).cut(bell_male)
-
     def bell(self):
-        bell = self.piece(0, self.bell_joint_z).cut(self.socket(self.bell_joint_z))
-
-        female, _ = self.joint_marks(2, self.bell_joint_z)
-
-        return bell.cut(female)
+        return self.piece(0, self.bell_joint_z).cut(self.socket(self.bell_joint_z))
 
 if __name__ == '__main__':
     BLUE = 'hsl(208, 80%, 44%)'
