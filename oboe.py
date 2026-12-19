@@ -33,11 +33,10 @@ class Oboe:
     JOINT_CLEARANCE = 0.05
 
     FINIAL_TIP_WALL = 0.5
-    FINIAL_CAP_SWEEP = 0.7
-    FINIAL_TIP_LENGTH = 1.5
-    FINIAL_CAP_HEIGHT = 1.5
-    FINIAL_CAP_LENGTH = 6
-    FINIAL_NECK_LENGTH = 25
+    FINIAL_TIP_POWER = 8
+    FINIAL_CAP_HEIGHT = 2
+    FINIAL_CAP_LENGTH = 8
+    FINIAL_NECK_LENGTH = 30
 
     VENT_HOLE_DIAMETER = 5
     VENT_HOLE_POSITION = 372.8
@@ -153,11 +152,13 @@ class Oboe:
 
         radius += self.bulb(z, self.finial_bottom)
 
-        radius += self.onion(z, self.length - self.FINIAL_CAP_LENGTH, self.length, self.FINIAL_CAP_HEIGHT, self.FINIAL_CAP_SWEEP, 1)
+        cap = self.length - self.FINIAL_CAP_LENGTH
+
+        radius += self.onion(z, cap, self.length, self.FINIAL_CAP_HEIGHT, 1, self.BULB_POWER)
 
         tip = self.REED_SOCKET_DIAMETER/2 + self.FINIAL_TIP_WALL
 
-        radius += (tip - radius) * min(max((z - self.length + self.FINIAL_TIP_LENGTH) / self.FINIAL_TIP_LENGTH, 0), 1)
+        radius += (tip - radius) * min(max((z - cap) / self.FINIAL_CAP_LENGTH, 0), 1) ** self.FINIAL_TIP_POWER
 
         return radius + self.bell_swell(z)
 
@@ -211,7 +212,7 @@ class Oboe:
 
     @cached_property
     def outside(self):
-        bounds = [0, *self.joints, self.length - self.FINIAL_TIP_LENGTH]
+        bounds = [0, *self.joints, self.length - self.FINIAL_CAP_LENGTH, self.length]
 
         outline = cq.Workplane('XZ').moveTo(0, 0).lineTo(self.outer_radius(0), 0)
 
@@ -224,7 +225,7 @@ class Oboe:
 
             outline = outline.spline(points[1:], includeCurrent=True)
 
-        return outline.lineTo(self.outer_radius(self.length), self.length).lineTo(0, self.length).close().revolve(360, (0, 0, 0), (0, 1, 0))
+        return outline.lineTo(0, self.length).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
     @cached_property
     def tube(self):
