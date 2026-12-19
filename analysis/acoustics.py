@@ -28,20 +28,22 @@ CLOSED, OPEN, HALF = 0, 1, 2
 NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 SCALE = [
-    ('xxx xxx', 'D4'),
-    ('xxx xxo', 'E4'),
-    ('xxx xhx', 'F4'),
-    ('xxx xoo', 'F#4'),
-    ('xxx ooo', 'G4'),
-    ('xxh xxx', 'G#4'),
-    ('xxo ooo', 'A4'),
-    ('xoo ooo', 'B4'),
-    ('ooo ooo', 'C#5'),
+    ('xxx xxx xo', 'D4'),
+    ('xxx xxx xx', 'C4'),
+    ('xxx xxx oo', 'D#4'),
+    ('xxx xxo xo', 'E4'),
+    ('xxx xhx xo', 'F4'),
+    ('xxx xoo xo', 'F#4'),
+    ('xxx ooo xo', 'G4'),
+    ('xxh xxx xo', 'G#4'),
+    ('xxo ooo xo', 'A4'),
+    ('xoo ooo xo', 'B4'),
+    ('ooo ooo xo', 'C#5'),
 ]
 
 CHROMATIC = [
-    ('A#4', ['xox xxx', 'xox xxo', 'xox xoo', 'xox oxx']),
-    ('C5', ['oxx xxx', 'oxx xxo', 'oxx ooo', 'oxo xxx']),
+    ('A#4', ['xox xxx xo', 'xox xxo xo', 'xox xoo xo', 'xox oxx xo']),
+    ('C5', ['oxx xxx xo', 'oxx xxo xo', 'oxx ooo xo', 'oxo xxx xo']),
 ]
 
 SPEED_OF_SOUND = 331.45 * math.sqrt(1 + TEMPERATURE / 273.15)
@@ -152,6 +154,10 @@ class Model:
 
         self.split_holes = getattr(oboe, 'SPLIT_HOLES', ())
 
+        self.key_positions = list(getattr(oboe, 'KEY_HOLE_POSITIONS', ()))
+
+        self.key_diameters = list(getattr(oboe, 'KEY_HOLE_DIAMETERS', ()))
+
         self.top_radius = oboe.bore_radius(oboe.BODY_LENGTH)
 
         self.apex_length = self.top_radius / (oboe.bore_taper / 2)
@@ -188,7 +194,14 @@ class Model:
         for index, (position, diameter) in enumerate(zip(self.positions, self.diameters)):
             z = oboe.z(position)
 
-            holes.append((z, index, *self.hole(z, diameter)))
+            holes.append((z, index, *self.hole(z, diameter), 0))
+
+        for index, (position, diameter) in enumerate(zip(self.key_positions, self.key_diameters), len(self.positions)):
+            z = oboe.z(position)
+
+            chimney = oboe.outer_radius(z) - oboe.bore_radius(z) + oboe.PAD_SEAT_HEIGHT
+
+            holes.append((z, index, diameter / 2, diameter / 2, chimney, 0, oboe.PAD_PLUG_LENGTH))
 
         if self.vent_position is not None:
             z = oboe.z(self.vent_position)
@@ -197,7 +210,7 @@ class Model:
 
             chimney = oboe.outer_radius(z) - oboe.bore_radius(z)
 
-            holes.append((z, None, radius, radius, chimney, 0))
+            holes.append((z, None, radius, radius, chimney, 0, 0))
 
         return sorted(holes, key=lambda hole: hole[0])
 
@@ -212,7 +225,7 @@ class Model:
 
         bottom = 0
 
-        for z, index, radius, outer, chimney, collar in self.holes() + [(oboe.BODY_LENGTH, None, None, None, None, None)]:
+        for z, index, radius, outer, chimney, collar, plug in self.holes() + [(oboe.BODY_LENGTH, None, None, None, None, None, None)]:
             count = max(1, math.ceil((z - bottom) / SLICE_LENGTH))
             step = (z - bottom) / count
 
@@ -227,14 +240,16 @@ class Model:
                 if index is None:
                     hole = shunt(*args, True)
                 else:
+                    closed = shunt(frequencies, bore, radius / 1000, outer / 1000, (chimney - plug) / 1000, collar / 1000, False)
+
                     if index + 1 in self.split_holes:
                         collar_top, full, half = self.split_tops(outer, collar)
 
                         split = (frequencies, bore, radius / 1000, outer / 1000, chimney / 1000, collar_top / 1000)
 
-                        options = [shunt(*args, False), shunt(*split, True, full / 1000), shunt(*split, True, half / 1000)]
+                        options = [closed, shunt(*split, True, full / 1000), shunt(*split, True, half / 1000)]
                     else:
-                        options = [shunt(*args, False), shunt(*args, True), shunt(*args, False)]
+                        options = [closed, shunt(*args, True), closed]
 
                     hole = np.choose(fingering_states[:, index][:, None], options)
 

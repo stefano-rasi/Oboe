@@ -16,7 +16,7 @@ class Oboe:
     BULB_POWER = 1.4
     BULB_SWELL = 4.5
 
-    BODY_LENGTH = 470
+    BODY_LENGTH = 540
 
     PROFILE_STEP = 1
 
@@ -36,30 +36,85 @@ class Oboe:
     FINIAL_CAP_SWELL = 4
     FINIAL_CAP_LENGTH = 10
 
+    SWALLOWTAIL_SPAN = 6
+    SWALLOWTAIL_LOBE = 3.6
+    SWALLOWTAIL_ROOT = 2.2
+    SWALLOWTAIL_NOTCH = 2
+    SWALLOWTAIL_LENGTH = 6
+    SWALLOWTAIL_ROOT_SPAN = 1.5
+    SWALLOWTAIL_NOTCH_OFFSET = 2
+
+    PAD_FLOOR = 1.5
+    PAD_MARGIN = 1
+    PAD_END_WALL = 1.5
+    PAD_SEAT_WALL = 1.5
+    PAD_SEAT_DEPTH = 2
+    PAD_PLUG_TAPER = 0.6
+    PAD_SEAT_HEIGHT = 1
+    PAD_PLUG_LENGTH = 1.2
+    PAD_SLOT_CLEARANCE = 0.4
+    PAD_PLUG_CLEARANCE = 0.4
+
     VENT_HOLE_DIAMETER = 5
-    VENT_HOLE_POSITION = 376.5
+    VENT_HOLE_POSITION = 443.5
 
     SPLIT_HOLES = (3, 5)
     SPLIT_BRIDGE_WIDTH = 1.2
     SPLIT_BRIDGE_DEPTH = 3
+
+    KEY_WIDTH = 5
+    KEY_FILLET = 0.8
+    KEY_PAD_LIFT = 2
+    KEY_THICKNESS = 4
+    KEY_TOUCH_RADIUS = 4.5
+    KEY_TOUCH_LENGTH = 7
+    KEY_TILTS_DEGREES = (9, 11.5)
+    KEY_OPEN_STANDING = (False, True)
+    KEY_HOLE_POSITIONS = (331.4, 363.7)
+    KEY_HOLE_DIAMETERS = (5.0, 6.0)
+    KEY_ANGLES_DEGREES = (-60, 0)
+    KEY_PIVOT_POSITIONS = (321.5, 352)
+    KEY_TOUCH_POSITIONS = (310, 342)
+    KEY_MAGNET_POSITIONS = (310, 372.5)
+
+    LEVER_NUB_RADIUS = 1
+    LEVER_TILT_DEGREES = 8
+    LEVER_PIVOT_POSITION = 336
+    LEVER_TOUCH_POSITION = 319
+    LEVER_CONTACT_POSITION = 344
 
     REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
 
     STAPLE_BORE_DIAMETER = 4.7
 
+    HINGE_WALL = 2
+    HINGE_LENGTH = 7
+    HINGE_PIN_MARGIN = 2
+    HINGE_SLOT_CLEARANCE = 0.4
+
     BODY_SPLIT_AFTER_HOLE = 3
 
     OUTER_TOP_DIAMETER = 14
-    OUTER_BOTTOM_DIAMETER = 24
+    OUTER_BOTTOM_DIAMETER = 26
+
+    BRASS_DIAMETER = 1
+    BRASS_KEY_CLEARANCE = 0.2
+    BRASS_HINGE_CLEARANCE = 0.2
 
     BORE_HALF_ANGLE_DEGREES = 0.71
 
     TONE_HOLE_MARGIN = 5
-    TONE_HOLE_POSITIONS = (98.5, 138.5, 178.5, 231.5, 261.8, 301.8)
+    TONE_HOLE_POSITIONS = (98.3, 138.3, 178.3, 231.4, 261.5, 301.5)
     TONE_HOLE_MIN_COLLAR = 0.8
     TONE_HOLE_OUTER_RATIO = 0.6
     TONE_HOLE_INNER_DIAMETERS = (3.8, 4.4, 5.5, 6.4, 6.7, 4.0)
+
+    MAGNET_GAP = 0.5
+    MAGNET_DIAMETER = 4
+    MAGNET_BOSS_WALL = 1
+    MAGNET_THICKNESS = 2
+    MAGNET_POCKET_CLEARANCE = 0.1
 
     TENON_TAPER = 0.2
     TENON_CHAMFER = 0.5
@@ -83,8 +138,6 @@ class Oboe:
 
         split = self.BODY_SPLIT_AFTER_HOLE
 
-        last = len(self.TONE_HOLE_POSITIONS) - 1
-
         above = self.z(self.TONE_HOLE_POSITIONS[split - 1]) - self.hole_outer_diameter(split - 1)/2
         below = self.z(self.TONE_HOLE_POSITIONS[split]) + self.hole_outer_diameter(split)/2
 
@@ -92,7 +145,7 @@ class Oboe:
 
         vent = self.z(self.VENT_HOLE_POSITION) + self.VENT_HOLE_DIAMETER/2
 
-        bottom = self.z(self.TONE_HOLE_POSITIONS[last]) - self.hole_outer_diameter(last)/2
+        bottom = self.z(self.KEY_HOLE_POSITIONS[-1]) - self.pad_radius(self.KEY_HOLE_DIAMETERS[-1])
 
         self.bell_joint_z = (bottom + vent)/2 + self.bulb_length/2
 
@@ -215,6 +268,283 @@ class Oboe:
 
         return hole.cut(bridge)
 
+    def pad_radius(self, hole_diameter):
+        return hole_diameter/2 + self.PAD_SEAT_WALL + self.PAD_MARGIN
+
+    def turn(self, shape, index):
+        return shape.rotate((0, 0, 0), (0, 0, 1), self.KEY_ANGLES_DEGREES[index])
+
+    def pad_seat(self, index):
+        z = self.z(self.KEY_HOLE_POSITIONS[index])
+
+        radius = self.KEY_HOLE_DIAMETERS[index]/2
+
+        seat = (
+            cq.Workplane('YZ')
+            .circle(radius)
+            .circle(radius + self.PAD_SEAT_WALL)
+            .extrude(self.PAD_SEAT_DEPTH + self.PAD_SEAT_HEIGHT)
+            .translate((self.outer_radius(z) - self.PAD_SEAT_DEPTH, 0, z))
+        )
+
+        return self.turn(seat, index)
+
+    def key_hole(self, index):
+        return self.turn(self.hole(self.KEY_HOLE_DIAMETERS[index], self.z(self.KEY_HOLE_POSITIONS[index])), index)
+
+    def key_frame(self, index):
+        pad = self.z(self.KEY_HOLE_POSITIONS[index])
+        pivot = self.z(self.KEY_PIVOT_POSITIONS[index])
+        touch = self.z(self.KEY_TOUCH_POSITIONS[index])
+        magnet = self.z(self.KEY_MAGNET_POSITIONS[index])
+
+        face = self.outer_radius(pad) + self.PAD_SEAT_HEIGHT
+
+        closed = not self.KEY_OPEN_STANDING[index]
+
+        bottom = face if closed else face + self.PAD_FLOOR
+
+        side = math.copysign(1, pad - pivot)
+
+        end = pad + side * (self.pad_radius(self.KEY_HOLE_DIAMETERS[index]) - self.PAD_END_WALL) if closed else pad
+
+        tilt = self.KEY_TILTS_DEGREES[index] * math.copysign(1, touch - pad)
+
+        return pad, pivot, touch, magnet, face, bottom, closed, end, tilt
+
+    def swing(self, z, x, center_z, center_x, degrees):
+        angle = math.radians(degrees)
+
+        dz, dx = z - center_z, x - center_x
+
+        return center_z - dx * math.sin(angle) + dz * math.cos(angle), center_x + dx * math.cos(angle) + dz * math.sin(angle)
+
+    def key_point(self, index, z, x):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        return self.swing(z, x, end, bottom, tilt)
+
+    def key_axis(self, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        return self.key_point(index, pivot, bottom + self.KEY_THICKNESS/2)
+
+    def key_lift(self, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        return math.copysign(math.degrees(math.atan(self.KEY_PAD_LIFT / abs(pad - pivot))), pad - pivot)
+
+    def rest_point(self, index, z, x):
+        z, x = self.key_point(index, z, x)
+
+        if not self.KEY_OPEN_STANDING[index]:
+            return z, x
+
+        return self.swing(z, x, *self.key_axis(index), self.key_lift(index))
+
+    def tilted(self, shape, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        return shape.rotate((bottom, 0, end), (bottom, 1, end), tilt)
+
+    def magnet_pocket(self, x_from, z):
+        diameter = self.MAGNET_DIAMETER + self.MAGNET_POCKET_CLEARANCE * 2
+
+        return cq.Workplane('YZ').circle(diameter/2).extrude(self.MAGNET_THICKNESS + self.MAGNET_POCKET_CLEARANCE).translate((x_from, 0, z))
+
+    def magnet_seat(self, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        radius = self.MAGNET_DIAMETER/2 + self.MAGNET_POCKET_CLEARANCE + self.MAGNET_BOSS_WALL
+
+        lift = self.KEY_PAD_LIFT * (abs(magnet - pivot) + radius) / abs(pad - pivot) if (magnet - pivot) * (pad - pivot) < 0 else 0
+
+        z, x = self.key_point(index, magnet, bottom)
+
+        top = x - self.MAGNET_GAP - lift
+
+        base = self.outer_radius(z) - 1
+
+        boss = (
+            cq.Workplane('YZ')
+            .circle(radius)
+            .extrude(top - base)
+            .translate((base, 0, z))
+        )
+
+        pocket = self.magnet_pocket(top - self.MAGNET_THICKNESS - self.MAGNET_POCKET_CLEARANCE, z)
+
+        return self.turn(boss, index), self.turn(pocket, index)
+
+    def hinge(self, z, axis):
+        slot = self.KEY_WIDTH + self.HINGE_SLOT_CLEARANCE
+
+        width = slot + 2 * self.HINGE_WALL
+
+        base = self.outer_radius(z) - 1
+
+        top = axis + (self.BRASS_DIAMETER + self.BRASS_HINGE_CLEARANCE)/2 + self.HINGE_PIN_MARGIN
+
+        hinge = (
+            cq.Workplane('XY')
+            .box(top - base, width, self.HINGE_LENGTH, centered=(False, True, True))
+            .translate((base, 0, z))
+            .cut(cq.Workplane('XY').box(top - base, slot, self.HINGE_LENGTH, centered=(False, True, True)).translate((base + 1, 0, z)))
+            .cut(cq.Workplane('XZ').cylinder(width, (self.BRASS_DIAMETER + self.BRASS_HINGE_CLEARANCE)/2).translate((axis, 0, z)))
+        )
+
+        return hinge
+
+    def lobe(self, big_center, big_radius, small_center, small_radius):
+        (y1, z1), (y2, z2) = big_center, small_center
+
+        distance = math.hypot(y2 - y1, z2 - z1)
+
+        direction = math.atan2(z2 - z1, y2 - y1)
+
+        spread = math.acos((big_radius - small_radius) / distance)
+
+        def point(y, z, radius, angle):
+            return (y + radius * math.cos(angle), z + radius * math.sin(angle))
+
+        return (
+            cq.Workplane('YZ')
+            .moveTo(*point(y1, z1, big_radius, direction + spread))
+            .lineTo(*point(y2, z2, small_radius, direction + spread))
+            .threePointArc(point(y2, z2, small_radius, direction), point(y2, z2, small_radius, direction - spread))
+            .lineTo(*point(y1, z1, big_radius, direction - spread))
+            .threePointArc(point(y1, z1, big_radius, direction + math.pi), point(y1, z1, big_radius, direction + spread))
+            .close()
+            .extrude(self.KEY_THICKNESS)
+        )
+
+    def drop(self, touch, toward):
+        return self.lobe((0, touch), self.KEY_TOUCH_RADIUS, (0, touch - toward * self.KEY_TOUCH_LENGTH), self.KEY_WIDTH/2)
+
+    def swallowtail(self, touch, toward):
+        root = touch - toward * self.SWALLOWTAIL_LENGTH
+
+        tail = self.drop(root, toward)
+
+        for side in (1, -1):
+            tail = tail.union(self.lobe((side * self.SWALLOWTAIL_SPAN, touch), self.SWALLOWTAIL_LOBE, (side * self.SWALLOWTAIL_ROOT_SPAN, root), self.SWALLOWTAIL_ROOT))
+
+        notch = cq.Workplane('YZ').circle(self.SWALLOWTAIL_NOTCH).extrude(self.KEY_THICKNESS).translate((0, 0, touch + toward * self.SWALLOWTAIL_NOTCH_OFFSET))
+
+        return tail.cut(notch).edges('|X').fillet(self.KEY_FILLET)
+
+    def key(self, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        toward = math.copysign(1, touch - pivot)
+
+        tip = touch - toward * self.KEY_TOUCH_LENGTH if closed else touch
+
+        ends = [end, pivot, tip, magnet - self.KEY_WIDTH/2, magnet + self.KEY_WIDTH/2]
+
+        low = min(ends)
+        high = max(ends)
+
+        bar = cq.Workplane('YZ').rect(self.KEY_WIDTH, high - low).extrude(self.KEY_THICKNESS).translate((0, 0, (low + high)/2))
+
+        if closed:
+            bar = bar.union(self.drop(touch, toward))
+
+        key = (
+            bar
+            .translate((bottom, 0, 0))
+            .cut(cq.Workplane('XZ').cylinder(self.KEY_WIDTH + 2, (self.BRASS_DIAMETER + self.BRASS_KEY_CLEARANCE)/2).translate((bottom + self.KEY_THICKNESS/2, 0, pivot)))
+            .cut(self.magnet_pocket(bottom, magnet))
+        )
+
+        hole_radius = self.KEY_HOLE_DIAMETERS[index]/2 - self.PAD_PLUG_CLEARANCE
+
+        plug = cq.Solid.makeCone(hole_radius - self.PAD_PLUG_TAPER, hole_radius, self.PAD_PLUG_LENGTH, cq.Vector(face - self.PAD_PLUG_LENGTH, 0, pad), cq.Vector(1, 0, 0))
+
+        radius = self.pad_radius(self.KEY_HOLE_DIAMETERS[index])
+
+        slot_width = self.KEY_WIDTH + self.PAD_SLOT_CLEARANCE
+
+        if closed:
+            side = math.copysign(1, pad - pivot)
+
+            slot_start = end + side * self.PAD_SLOT_CLEARANCE
+
+            slot_end = pad - side * (radius + 1)
+        else:
+            slot_start, slot_end = pad - radius - 1, pad + radius + 1
+
+        slot = (
+            cq.Workplane('XY')
+            .box(self.KEY_THICKNESS + 2, slot_width, abs(slot_end - slot_start), centered=(False, True, True))
+            .translate((bottom, 0, (slot_start + slot_end)/2))
+        )
+
+        cushion = (
+            cq.Workplane('YZ')
+            .circle(radius)
+            .extrude(bottom - face + self.KEY_THICKNESS)
+            .translate((face, 0, pad))
+            .union(plug)
+            .cut(self.tilted(slot, index))
+        )
+
+        key = self.tilted(key, index)
+
+        if not closed:
+            z, axis = self.key_axis(index)
+
+            key = key.rotate((axis, 0, z), (axis, 1, z), self.key_lift(index))
+
+            cushion = cushion.rotate((axis, 0, z), (axis, 1, z), self.key_lift(index))
+
+        return self.turn(key, index), self.turn(cushion, index)
+
+    def lever_frame(self, index):
+        pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
+
+        contact = self.z(self.LEVER_CONTACT_POSITION)
+
+        (z1, x1), (z2, x2) = self.rest_point(index, end, bottom), self.rest_point(index, touch, bottom)
+
+        top = x1 + (contact - z1) * (x2 - x1) / (z2 - z1) - self.LEVER_NUB_RADIUS
+
+        return contact, top, self.z(self.LEVER_PIVOT_POSITION), self.z(self.LEVER_TOUCH_POSITION)
+
+    def lever_point(self, index, z, x):
+        contact, top, pivot, touch = self.lever_frame(index)
+
+        return self.swing(z, x, contact, top, self.LEVER_TILT_DEGREES)
+
+    def lever_axis(self, index):
+        contact, top, pivot, touch = self.lever_frame(index)
+
+        return self.lever_point(index, pivot, top - self.KEY_THICKNESS/2)
+
+    def lever(self, index):
+        contact, top, pivot, touch = self.lever_frame(index)
+
+        toward = math.copysign(1, touch - pivot)
+
+        tail = contact - toward * self.LEVER_NUB_RADIUS
+
+        tip = touch - toward * (self.SWALLOWTAIL_LENGTH + self.KEY_TOUCH_LENGTH)
+
+        low = min(tail, pivot, tip)
+        high = max(tail, pivot, tip)
+
+        bar = cq.Workplane('YZ').rect(self.KEY_WIDTH, high - low).extrude(self.KEY_THICKNESS).translate((0, 0, (low + high)/2))
+
+        lever = (
+            bar.union(self.swallowtail(touch, toward))
+            .translate((top - self.KEY_THICKNESS, 0, 0))
+            .union(cq.Workplane('XZ').cylinder(self.KEY_WIDTH, self.LEVER_NUB_RADIUS).translate((top, 0, contact)))
+            .cut(cq.Workplane('XZ').cylinder(self.KEY_WIDTH + 2, (self.BRASS_DIAMETER + self.BRASS_KEY_CLEARANCE)/2).translate((top - self.KEY_THICKNESS/2, 0, pivot)))
+            .rotate((top, 0, contact), (top, 1, contact), self.LEVER_TILT_DEGREES)
+        )
+
+        return self.turn(lever, index)
+
     def vent_holes(self):
         z = self.z(self.VENT_HOLE_POSITION)
 
@@ -257,7 +587,22 @@ class Oboe:
             .revolve(360, (0, 0, 0), (0, 1, 0))
         )
 
-        tube = self.outside.cut(bore).cut(self.vent_holes())
+        tube = self.outside
+
+        keys = range(len(self.KEY_HOLE_POSITIONS))
+
+        for index in keys:
+            boss, pocket = self.magnet_seat(index)
+
+            tube = tube.union(self.pad_seat(index)).union(self.turn(self.hinge(*self.key_axis(index)), index)).union(boss).cut(pocket)
+
+            if self.KEY_OPEN_STANDING[index]:
+                tube = tube.union(self.turn(self.hinge(*self.lever_axis(index)), index))
+
+        tube = tube.cut(bore).cut(self.vent_holes())
+
+        for index in keys:
+            tube = tube.cut(self.key_hole(index))
 
         for index, (position, inner_diameter) in enumerate(zip(self.TONE_HOLE_POSITIONS, self.TONE_HOLE_INNER_DIAMETERS)):
             z = self.z(position)
@@ -336,6 +681,7 @@ class Oboe:
 
 if __name__ == '__main__':
     BLUE = 'hsl(240, 100%, 60%)'
+    YELLOW = 'hsl(55, 100%, 50%)'
 
     OPACITY = 1
 
@@ -344,3 +690,12 @@ if __name__ == '__main__':
     show_object(oboe.upper_body(), BLUE, OPACITY)
     show_object(oboe.lower_body(), BLUE, OPACITY)
     show_object(oboe.bell(), BLUE, OPACITY)
+
+    for index in range(len(oboe.KEY_HOLE_POSITIONS)):
+        key, pad = oboe.key(index)
+
+        show_object(key, YELLOW, OPACITY)
+        show_object(pad, YELLOW, OPACITY)
+
+        if oboe.KEY_OPEN_STANDING[index]:
+            show_object(oboe.lever(index), YELLOW, OPACITY)

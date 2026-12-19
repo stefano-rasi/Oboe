@@ -10,14 +10,17 @@ import acoustics
 
 REFERENCE_COMMIT = '4fc71bd'
 
-FINGER_SPACING = (22, 40)
-HAND_SPACING_MAX = 65
+KEY_MARGIN = 3
 VENT_MARGIN = 3
-RIGHT_HAND_FREEDOM = 3
+FINGER_SPACING = (22, 40)
 LAST_HOLE_DROP = 20
+HAND_SPACING_MAX = 65
+RIGHT_HAND_FREEDOM = 3
 
 MIN_HOLE_DIAMETER = 2.5
 MAX_HOLE_DIAMETER = 8
+MIN_KEY_HOLE_DIAMETERS = (4.5, 6)
+MAX_KEY_HOLE_DIAMETERS = (5.5, 8)
 
 TAPER_WEIGHT = 3
 LAYOUT_WEIGHT = 20
@@ -71,12 +74,27 @@ def hand_gap_minimum(oboe, outers):
     return bulb + (outers[split - 1] + outers[split]) / 2 + 2 * oboe.TONE_HOLE_MARGIN
 
 
-def vent_minimum(oboe, positions, outers):
-    return positions[-1] + outers[-1] / 2 + oboe.bulb_length + 2 * VENT_MARGIN + oboe.VENT_HOLE_DIAMETER / 2
+def vent_minimum(oboe, keys, diameters):
+    return keys[-1] + oboe.pad_radius(diameters[-1]) + oboe.bulb_length + 2 * VENT_MARGIN + oboe.VENT_HOLE_DIAMETER / 2
+
+
+def key_errors(oboe, positions, outers, keys, diameters):
+    upper, lower = [oboe.pad_radius(diameter) for diameter in diameters]
+
+    return [
+        min(keys[0] - positions[-1] - outers[-1] / 2 - upper - KEY_MARGIN, 0),
+        min(keys[1] - keys[0] - upper - lower - KEY_MARGIN, 0),
+    ]
 
 
 def layout(x, split, count):
     first, finger, hand, gap, vent, shift, drop = x[:7]
+
+    keys = list(x[7 + count:9 + count])
+
+    key_diameters = list(x[9 + count:])
+
+    x = x[:7 + count]
 
     upper = [first + finger * index for index in range(split)]
 
@@ -86,7 +104,7 @@ def layout(x, split, count):
 
     lower[-1] += drop
 
-    return vent, upper + lower, list(x[7:])
+    return vent, upper + lower, list(x[7:]), keys, key_diameters
 
 
 def equalize(model, offset):
@@ -101,7 +119,7 @@ def equalize(model, offset):
     chromatic = chromatic_requests(offset)
 
     def apply(x):
-        model.vent_position, model.positions, model.diameters = layout(x, split, count)
+        model.vent_position, model.positions, model.diameters, model.key_positions, model.key_diameters = layout(x, split, count)
 
         for number in model.split_holes:
             model.diameters[number - 1] = model.outer_diameter(oboe.z(model.positions[number - 1]), 0)
@@ -117,7 +135,8 @@ def equalize(model, offset):
 
         layout_errors = [
             min(gap - hand_gap_minimum(oboe, outers), 0),
-            min(model.vent_position - vent_minimum(oboe, positions, outers), 0),
+            min(model.vent_position - vent_minimum(oboe, model.key_positions, model.key_diameters), 0),
+            *key_errors(oboe, positions, outers, model.key_positions, model.key_diameters),
         ]
 
         for a, b in zip(positions[split:], positions[split + 1:]):
@@ -144,10 +163,12 @@ def equalize(model, offset):
         positions[split + 1] - (positions[split] + positions[-1]) / 2,
         0,
         *model.diameters,
+        *model.key_positions,
+        *model.key_diameters,
     ]
 
-    lower = [0, FINGER_SPACING[0], FINGER_SPACING[0], 0, 0, -RIGHT_HAND_FREEDOM, 0] + [MIN_HOLE_DIAMETER] * count
-    upper = [np.inf, FINGER_SPACING[1], FINGER_SPACING[1], HAND_SPACING_MAX, np.inf, RIGHT_HAND_FREEDOM, LAST_HOLE_DROP] + [MAX_HOLE_DIAMETER] * count
+    lower = [0, FINGER_SPACING[0], FINGER_SPACING[0], 0, 0, -RIGHT_HAND_FREEDOM, 0] + [MIN_HOLE_DIAMETER] * count + [0, 0] + list(MIN_KEY_HOLE_DIAMETERS)
+    upper = [np.inf, FINGER_SPACING[1], FINGER_SPACING[1], HAND_SPACING_MAX, np.inf, RIGHT_HAND_FREEDOM, LAST_HOLE_DROP] + [MAX_HOLE_DIAMETER] * count + [np.inf, np.inf] + list(MAX_KEY_HOLE_DIAMETERS)
 
     x0 = np.clip(x0, lower, upper)
 
@@ -173,6 +194,8 @@ def main():
     print(f'VENT_HOLE_POSITION = {model.vent_position:.1f}')
     print(f'TONE_HOLE_POSITIONS = ({", ".join(f"{p:.1f}" for p in model.positions)})')
     print(f'TONE_HOLE_INNER_DIAMETERS = ({", ".join(f"{d:.1f}" for d in model.diameters)})')
+    print(f'KEY_HOLE_POSITIONS = ({", ".join(f"{p:.1f}" for p in model.key_positions)})')
+    print(f'KEY_HOLE_DIAMETERS = ({", ".join(f"{d:.1f}" for d in model.key_diameters)})')
     print(f'Outer diameters: {", ".join(f"{d:.1f}" for d in outer_diameters(model))}')
     print(f'Spacings: {", ".join(f"{b - a:.1f}" for a, b in zip(model.positions, model.positions[1:]))}')
     print()
