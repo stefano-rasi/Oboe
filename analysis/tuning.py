@@ -11,6 +11,7 @@ import acoustics
 REFERENCE_COMMIT = '4fc71bd'
 
 KEY_MARGIN = 3
+RING_MARGIN = 1.5
 VENT_MARGIN = 3
 FINGER_SPACING = (22, 40)
 LAST_HOLE_DROP = 20
@@ -20,7 +21,7 @@ RIGHT_HAND_FREEDOM = 3
 MIN_HOLE_DIAMETER = 2.5
 MAX_HOLE_DIAMETER = 8
 MIN_KEY_HOLE_DIAMETERS = (4.5, 6)
-MAX_KEY_HOLE_DIAMETERS = (5.5, 8)
+MAX_KEY_HOLE_DIAMETERS = (7, 8)
 
 TAPER_WEIGHT = 3
 LAYOUT_WEIGHT = 20
@@ -81,9 +82,13 @@ def vent_minimum(oboe, keys, diameters):
 def key_errors(oboe, positions, outers, keys, diameters):
     upper, lower = [oboe.pad_radius(diameter) for diameter in diameters]
 
+    first, second = [(position - oboe.RING_LENGTH / 2, position + oboe.RING_LENGTH / 2) for position in oboe.RING_POSITIONS]
+
     return [
         min(keys[0] - positions[-1] - outers[-1] / 2 - upper - KEY_MARGIN, 0),
-        min(keys[1] - keys[0] - upper - lower - KEY_MARGIN, 0),
+        min(keys[0] - upper - first[1] - RING_MARGIN, 0),
+        min(second[0] - keys[0] - upper - RING_MARGIN, 0),
+        min(keys[1] - lower - second[1] - RING_MARGIN, 0),
     ]
 
 
