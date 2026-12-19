@@ -14,6 +14,7 @@ FINGER_SPACING = (22, 40)
 HAND_SPACING_MAX = 65
 VENT_MARGIN = 3
 RIGHT_HAND_FREEDOM = 3
+LAST_HOLE_DROP = 20
 
 MIN_HOLE_DIAMETER = 2.5
 MAX_HOLE_DIAMETER = 8
@@ -51,21 +52,27 @@ def hand_gap_minimum(oboe, outers):
 
 
 def vent_minimum(oboe, positions, outers):
+    split = oboe.BODY_SPLIT_AFTER_HOLE
+
     bulb = oboe.JOINT_DEPTH + oboe.BULB_LIP + oboe.BULB_RISE
 
-    return positions[-1] + outers[-1] / 2 + oboe.TONE_HOLE_MARGIN + bulb + oboe.VENT_HOLE_DIAMETER / 2 + VENT_MARGIN
+    joint_distance = (positions[split] - positions[split - 1] - (outers[split - 1] + outers[split]) / 2 - bulb) / 2
+
+    return positions[-1] + outers[-1] / 2 + joint_distance + bulb + oboe.VENT_HOLE_DIAMETER / 2 + VENT_MARGIN
 
 
 def layout(x, split):
-    first, finger, hand, gap, vent, shift = x[:6]
+    first, finger, hand, gap, vent, shift, drop = x[:7]
 
     upper = [first + finger * index for index in range(split)]
 
-    lower = [upper[-1] + gap + hand * index for index in range(len(x) - 6 - split)]
+    lower = [upper[-1] + gap + hand * index for index in range(len(x) - 7 - split)]
 
     lower[1:-1] = [position + shift for position in lower[1:-1]]
 
-    return vent, upper + lower, list(x[6:])
+    lower[-1] += drop
+
+    return vent, upper + lower, list(x[7:])
 
 
 def equalize(model, offset):
@@ -94,6 +101,9 @@ def equalize(model, offset):
             min(model.vent_position - vent_minimum(oboe, positions, outers), 0),
         ]
 
+        for a, b in zip(positions[split:], positions[split + 1:]):
+            layout_errors += [min(b - a - FINGER_SPACING[0], 0), min(FINGER_SPACING[1] - (b - a), 0)]
+
         tapers = [inner - outer for inner, outer in zip(model.diameters, outers)]
 
         return model.quick_cents(targets) + [TAPER_WEIGHT * taper for taper in tapers] + [LAYOUT_WEIGHT * error for error in layout_errors]
@@ -107,11 +117,12 @@ def equalize(model, offset):
         positions[split] - positions[split - 1],
         model.vent_position,
         positions[split + 1] - (positions[split] + positions[-1]) / 2,
+        0,
         *model.diameters,
     ]
 
-    lower = [0, FINGER_SPACING[0], FINGER_SPACING[0], 0, 0, -RIGHT_HAND_FREEDOM] + [MIN_HOLE_DIAMETER] * count
-    upper = [np.inf, FINGER_SPACING[1], FINGER_SPACING[1], HAND_SPACING_MAX, np.inf, RIGHT_HAND_FREEDOM] + [MAX_HOLE_DIAMETER] * count
+    lower = [0, FINGER_SPACING[0], FINGER_SPACING[0], 0, 0, -RIGHT_HAND_FREEDOM, 0] + [MIN_HOLE_DIAMETER] * count
+    upper = [np.inf, FINGER_SPACING[1], FINGER_SPACING[1], HAND_SPACING_MAX, np.inf, RIGHT_HAND_FREEDOM, LAST_HOLE_DROP] + [MAX_HOLE_DIAMETER] * count
 
     x0 = np.clip(x0, lower, upper)
 
