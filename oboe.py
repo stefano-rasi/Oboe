@@ -72,6 +72,7 @@ class Oboe:
     KEY_RECESS_DEPTH = 2
     KEY_TOUCH_RADIUS = 4.5
     KEY_TOUCH_LENGTH = 7
+    KEY_PIVOT_OFFSETS = (1.2, 0)
     KEY_TILTS_DEGREES = (7, 5)
     KEY_OPEN_STANDING = (False, True)
     KEY_HOLE_POSITIONS = (346.3, 370.1)
@@ -83,6 +84,7 @@ class Oboe:
     LEVER_RING = 0
     LEVER_NUB_RADIUS = 1
     LEVER_TILT_DEGREES = 9
+    LEVER_PIVOT_OFFSET = -1.2
     LEVER_TAIL_THICKNESS = 2
     LEVER_TOUCH_POSITION = 318
     LEVER_CONTACT_POSITION = 345
@@ -299,7 +301,7 @@ class Oboe:
 
     def key_frame(self, index):
         pad = self.z(self.KEY_HOLE_POSITIONS[index])
-        pivot = self.z(self.RING_POSITIONS[self.KEY_RINGS[index]])
+        pivot = self.z(self.RING_POSITIONS[self.KEY_RINGS[index]] + self.KEY_PIVOT_OFFSETS[index])
         touch = self.z(self.KEY_TOUCH_POSITIONS[index])
         magnet = self.z(self.KEY_MAGNET_POSITIONS[index])
 
@@ -564,7 +566,7 @@ class Oboe:
 
         top = x1 + (contact - z1) * (x2 - x1) / (z2 - z1) - self.LEVER_NUB_RADIUS
 
-        return contact, top, self.z(self.RING_POSITIONS[self.LEVER_RING]), self.z(self.LEVER_TOUCH_POSITION)
+        return contact, top, self.z(self.RING_POSITIONS[self.LEVER_RING] + self.LEVER_PIVOT_OFFSET), self.z(self.LEVER_TOUCH_POSITION)
 
     def lever_point(self, index, z, x):
         contact, top, pivot, touch = self.lever_frame(index)
@@ -592,7 +594,7 @@ class Oboe:
 
         bottom = top - self.LEVER_TAIL_THICKNESS
 
-        step = pivot - toward * (self.RING_LENGTH/2 + self.LEVER_NUB_RADIUS)
+        step = self.z(self.RING_POSITIONS[self.LEVER_RING]) - toward * (self.RING_LENGTH/2 + self.LEVER_NUB_RADIUS)
 
         notch = cq.Workplane('YZ').rect(self.KEY_WIDTH + 2, abs(step - tail) + 1).extrude(self.KEY_THICKNESS).translate((top, 0, (step + tail - toward)/2))
 
