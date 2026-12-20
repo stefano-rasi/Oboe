@@ -364,24 +364,29 @@ class Oboe:
 
         radius = self.MAGNET_DIAMETER/2 + self.MAGNET_POCKET_CLEARANCE + self.MAGNET_BOSS_WALL
 
-        lift = self.KEY_PAD_LIFT * (abs(magnet - pivot) + radius) / abs(pad - pivot) if (magnet - pivot) * (pad - pivot) < 0 else 0
+        top = bottom - self.MAGNET_GAP
 
-        z, x = self.key_point(index, magnet, bottom)
+        z, axis = self.key_axis(index)
 
-        top = x - self.MAGNET_GAP - lift
+        surface = self.swing(*self.key_point(index, magnet, top), z, axis, self.key_lift(index))[0]
 
-        base = self.outer_radius(z) - 1
+        base = self.swing(*self.swing(surface, self.outer_radius(surface) - 1, z, axis, -self.key_lift(index)), end, bottom, -tilt)[1] - radius
 
         boss = (
             cq.Workplane('YZ')
             .circle(radius)
             .extrude(top - base)
-            .translate((base, 0, z))
+            .translate((base, 0, magnet))
         )
 
-        pocket = self.magnet_pocket(top - self.MAGNET_THICKNESS - self.MAGNET_POCKET_CLEARANCE, z)
+        pocket = self.magnet_pocket(top - self.MAGNET_THICKNESS - self.MAGNET_POCKET_CLEARANCE, magnet)
 
-        return self.turn(boss, index), self.turn(pocket, index)
+        return self.turn(self.opened(boss, index), index), self.turn(self.opened(pocket, index), index)
+
+    def opened(self, shape, index):
+        z, axis = self.key_axis(index)
+
+        return self.tilted(shape, index).rotate((axis, 0, z), (axis, 1, z), self.key_lift(index))
 
     def key_ring(self, number):
         center = self.z(self.RING_POSITIONS[number])
