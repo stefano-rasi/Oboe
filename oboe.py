@@ -536,12 +536,10 @@ class Oboe:
             .translate((bottom, 0, (slot_start + slot_end)/2))
         )
 
-        top = self.key_point(index, pad, bottom + self.KEY_THICKNESS)[1]
-
         cushion = (
             cq.Workplane('YZ')
             .circle(radius)
-            .extrude(top - face)
+            .extrude(self.KEY_THICKNESS)
             .translate((face, 0, pad))
             .union(plug)
             .cut(self.tilted(slot, index))
