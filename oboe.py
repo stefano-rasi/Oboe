@@ -48,7 +48,6 @@ class Oboe:
     SWALLOWTAIL_OUTER_ROUND = 1.2
     SWALLOWTAIL_NOTCH_OFFSET = 2
 
-    PAD_FLOOR = 1.5
     PAD_MARGIN = 1
     PAD_END_WALL = 1.5
     PAD_SEAT_WALL = 1.5
@@ -73,7 +72,7 @@ class Oboe:
     KEY_RECESS_DEPTH = 2
     KEY_TOUCH_RADIUS = 4.5
     KEY_TOUCH_LENGTH = 7
-    KEY_TILTS_DEGREES = (7, 2)
+    KEY_TILTS_DEGREES = (7, 5)
     KEY_OPEN_STANDING = (False, True)
     KEY_HOLE_POSITIONS = (346.3, 370.1)
     KEY_HOLE_DIAMETERS = (6.9, 7.1)
@@ -308,7 +307,7 @@ class Oboe:
 
         closed = not self.KEY_OPEN_STANDING[index]
 
-        bottom = face if closed else face + self.PAD_FLOOR
+        bottom = face
 
         side = math.copysign(1, pad - pivot)
 
@@ -518,8 +517,6 @@ class Oboe:
 
         radius = self.pad_radius(self.KEY_HOLE_DIAMETERS[index])
 
-        slot_width = self.KEY_WIDTH + self.PAD_SLOT_CLEARANCE
-
         side = math.copysign(1, pad - pivot)
 
         slot_start = end + side * self.PAD_SLOT_CLEARANCE
@@ -528,17 +525,23 @@ class Oboe:
 
         slot = (
             cq.Workplane('XY')
-            .box(self.KEY_THICKNESS + 2, slot_width, abs(slot_end - slot_start), centered=(False, True, True))
+            .box(self.KEY_THICKNESS + 2, self.KEY_WIDTH, abs(slot_end - slot_start), centered=(False, True, True))
             .translate((bottom, 0, (slot_start + slot_end)/2))
+        )
+
+        cap = (
+            cq.Workplane('XY')
+            .box(2 * radius, 2 * radius + 2, 4 * radius, centered=(False, True, True))
+            .translate((bottom + self.KEY_THICKNESS, 0, pad))
         )
 
         cushion = (
             cq.Workplane('YZ')
             .circle(radius)
-            .extrude(bottom - face + self.KEY_THICKNESS)
+            .extrude(self.KEY_THICKNESS + radius)
             .translate((face, 0, pad))
             .union(plug)
-            .cut(self.tilted(slot, index))
+            .cut(self.tilted(slot.union(cap), index))
         )
 
         key = self.tilted(key, index)
