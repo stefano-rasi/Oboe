@@ -492,7 +492,7 @@ class Oboe:
 
         tip = touch - toward * self.KEY_TOUCH_LENGTH if closed else touch
 
-        ends = [end, pivot, tip, magnet - self.KEY_WIDTH/2, magnet + self.KEY_WIDTH/2]
+        ends = [pad, pivot, tip, magnet - self.KEY_WIDTH/2, magnet + self.KEY_WIDTH/2]
 
         low = min(ends)
         high = max(ends)
@@ -521,7 +521,7 @@ class Oboe:
 
         side = math.copysign(1, pad - pivot)
 
-        slot_start = end + side * self.PAD_SLOT_CLEARANCE
+        slot_start = pad + side * self.PAD_SLOT_CLEARANCE
 
         slot_end = pad - side * (radius + 1)
 
@@ -531,19 +531,15 @@ class Oboe:
             .translate((bottom, 0, (slot_start + slot_end)/2))
         )
 
-        cap = (
-            cq.Workplane('XY')
-            .box(2 * radius, 2 * radius + 2, 4 * radius, centered=(False, True, True))
-            .translate((bottom + self.KEY_THICKNESS, 0, pad))
-        )
+        top = self.key_point(index, pad, bottom + self.KEY_THICKNESS)[1]
 
         cushion = (
             cq.Workplane('YZ')
             .circle(radius)
-            .extrude(self.KEY_THICKNESS + radius)
+            .extrude(top - face)
             .translate((face, 0, pad))
             .union(plug)
-            .cut(self.tilted(slot.union(cap), index))
+            .cut(self.tilted(slot, index))
         )
 
         key = self.tilted(key, index)
