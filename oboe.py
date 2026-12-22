@@ -53,6 +53,7 @@ class Oboe:
     PAD_SEAT_WALL = 1.5
     PAD_SEAT_DEPTH = 2
     PAD_PLUG_TAPER = 0.6
+    PAD_STEM_REACH = 1
     PAD_SEAT_HEIGHT = 1
     PAD_PLUG_LENGTH = 1.2
     PAD_SLOT_CLEARANCE = 0.4
@@ -495,9 +496,13 @@ class Oboe:
 
         toward = math.copysign(1, touch - pivot)
 
+        side = math.copysign(1, pad - pivot)
+
+        stem = pad + side * self.PAD_STEM_REACH
+
         tip = touch - toward * self.KEY_TOUCH_LENGTH if closed else touch
 
-        ends = [pad, pivot, tip, magnet - self.KEY_WIDTH/2, magnet + self.KEY_WIDTH/2]
+        ends = [stem, pivot, tip, magnet - self.KEY_WIDTH/2, magnet + self.KEY_WIDTH/2]
 
         low = min(ends)
         high = max(ends)
@@ -524,9 +529,7 @@ class Oboe:
 
         radius = self.pad_radius(self.KEY_HOLE_DIAMETERS[index])
 
-        side = math.copysign(1, pad - pivot)
-
-        slot_start = pad + side * self.PAD_SLOT_CLEARANCE
+        slot_start = stem + side * self.PAD_SLOT_CLEARANCE
 
         slot_end = pad - side * (radius + 1)
 
