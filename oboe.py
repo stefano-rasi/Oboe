@@ -96,7 +96,7 @@ class Oboe:
     RING_PIN_MARGIN = 2
     RING_SLOT_CLEARANCE = 0.4
 
-    REED_SOCKET_LENGTH = 25
+    REED_SOCKET_LENGTH = 20
     REED_SOCKET_DIAMETER = 7.2
 
     STAPLE_BORE_DIAMETER = 4.7
@@ -176,8 +176,8 @@ class Oboe:
 
         return top + (bottom - top) * (self.BODY_LENGTH - min(z, self.BODY_LENGTH)) / self.BODY_LENGTH
 
-    def tenon_radius(self, z):
-        return self.cone_radius(z) + self.TENON_THICKNESS
+    def tenon_radius(self, joint):
+        return self.cone_radius(joint) + self.TENON_THICKNESS
 
     def hole_outer_diameter(self, index):
         return self.TONE_HOLE_OUTER_RATIO * 2 * self.cone_radius(self.z(self.TONE_HOLE_POSITIONS[index]))
@@ -690,11 +690,11 @@ class Oboe:
     def tenon_tube(self, joint):
         tip = joint - self.JOINT_DEPTH
 
-        tenon = self.ring(self.cone_radius, self.tenon_radius, tip, joint)
+        tenon = self.ring(self.cone_radius, lambda z: self.tenon_radius(joint), tip, joint)
 
         chamfer = self.ring(
-            lambda z: self.tenon_radius(tip) - self.TENON_CHAMFER + (z - tip),
-            lambda z: self.tenon_radius(tip) + 1,
+            lambda z: self.tenon_radius(joint) - self.TENON_CHAMFER + (z - tip),
+            lambda z: self.tenon_radius(joint) + 1,
             tip,
             tip + self.TENON_CHAMFER
         )
@@ -703,8 +703,8 @@ class Oboe:
 
         if self.tenon is Tenon.RECESSED:
             recess = self.ring(
-                lambda z: self.tenon_radius(z) - self.TENON_RECESS_DEPTH,
-                lambda z: self.tenon_radius(z) + 1,
+                lambda z: self.tenon_radius(joint) - self.TENON_RECESS_DEPTH,
+                lambda z: self.tenon_radius(joint) + 1,
                 tip + self.TENON_RECESS_TIP_MARGIN,
                 joint - self.TENON_RECESS_SHOULDER_MARGIN
             )
@@ -712,8 +712,8 @@ class Oboe:
             tenon = tenon.cut(recess)
         elif self.tenon is Tenon.TAPERED:
             taper = self.ring(
-                lambda z: self.tenon_radius(z) - self.TENON_TAPER * (joint - z) / self.JOINT_DEPTH,
-                lambda z: self.tenon_radius(z) + 1,
+                lambda z: self.tenon_radius(joint) - self.TENON_TAPER * (joint - z) / self.JOINT_DEPTH,
+                lambda z: self.tenon_radius(joint) + 1,
                 tip,
                 joint
             )
@@ -727,7 +727,7 @@ class Oboe:
 
         return self.revolve([
             (0, bottom),
-            (self.tenon_radius(bottom) + self.JOINT_CLEARANCE - self.SOCKET_TAPER, bottom),
+            (self.tenon_radius(joint) + self.JOINT_CLEARANCE - self.SOCKET_TAPER, bottom),
             (self.tenon_radius(joint) + self.JOINT_CLEARANCE, joint),
             (0, joint)
         ])
