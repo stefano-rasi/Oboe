@@ -90,6 +90,7 @@ class Oboe:
     LEVER_TOUCH_POSITION = 318
     LEVER_CONTACT_POSITION = 345
 
+    RING_SINK = 0.1
     RING_POWER = 0.3
     RING_LENGTH = 8
     RING_POSITIONS = (335, 358.5)
@@ -409,7 +410,7 @@ class Oboe:
         ring = (
             cq.Workplane('XZ')
             .moveTo(self.outer_radius(bottom) - 1, bottom)
-            .spline([(self.outer_radius(z) + height * math.sin(math.pi * (z - bottom) / self.RING_LENGTH) ** self.RING_POWER, z) for z in heights], includeCurrent=True)
+            .spline([(self.outer_radius(z) - self.RING_SINK + (height + self.RING_SINK) * math.sin(math.pi * (z - bottom) / self.RING_LENGTH) ** self.RING_POWER, z) for z in heights], includeCurrent=True)
             .lineTo(self.outer_radius(heights[-1]) - 1, heights[-1])
             .close()
             .revolve(360, (0, 0, 0), (0, 1, 0))
