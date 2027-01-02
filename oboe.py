@@ -20,7 +20,7 @@ class Oboe:
 
     PROFILE_STEP = 1
 
-    SOCKET_TAPER = 0.15
+    SOCKET_TAPER = 0.1
 
     BELL_WALL = 3
     BELL_POWER = 2.5
