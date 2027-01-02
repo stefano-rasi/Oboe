@@ -12,29 +12,31 @@ class Tenon(Enum):
 
 class Oboe:
     BULB_LIP = 1
-    BULB_RISE = 8
+    BULB_RISES = (11, 8)
     BULB_POWER = 1.4
     BULB_SWELL = 4.5
 
-    BODY_LENGTH = 540
+    BODY_LENGTH = 561.6
 
     PROFILE_STEP = 1
 
     SOCKET_TAPER = 0.15
 
     BELL_WALL = 3
-    BELL_POWER = 2
-    BELL_SWELL = 18
-    BELL_LENGTH = 80
-    BELL_LIP_DEPTH = 6
+    BELL_POWER = 2.5
+    BELL_SWELL = 14.8
+    BELL_LENGTH = 127
+    BELL_LIP_DEPTH = 3.4
+    BELL_STEEPNESS = 0.9
     BELL_LIP_POWER = 3
-    BELL_LIP_LENGTH = 20
+    BELL_LIP_LENGTH = 18
 
     JOINT_DEPTH = 12
     JOINT_CLEARANCE = 0.05
 
-    FINIAL_CAP_SWELL = 4
-    FINIAL_CAP_LENGTH = 10
+    FINIAL_CAP_POWER = 2
+    FINIAL_CAP_SWELL = 6.6
+    FINIAL_CAP_LENGTH = 18
 
     SWALLOWTAIL_SPAN = 6
     SWALLOWTAIL_LOBE = 3.6
@@ -59,65 +61,75 @@ class Oboe:
     PAD_SLOT_CLEARANCE = 0.4
     PAD_PLUG_CLEARANCE = 0.4
 
-    VENT_HOLE_DIAMETER = 5
-    VENT_HOLE_POSITION = 443.6
+    VENT_HOLE_DIAMETER = 7
+    VENT_HOLE_POSITION = 456
 
     SPLIT_HOLES = (3, 5)
     SPLIT_BRIDGE_WIDTH = 1.2
-    SPLIT_BRIDGE_DEPTH = 3
+    SPLIT_BRIDGE_DEPTH = 1.8
 
     KEY_WIDTH = 5
     KEY_RINGS = (0, 1)
-    KEY_PAD_LIFT = 2
+    KEY_PAD_LIFTS = (3.5, 3.5)
     KEY_THICKNESS = 4
     KEY_RECESS_DEPTH = 2
     KEY_TOUCH_RADIUS = 4.5
     KEY_TOUCH_LENGTH = 7
     KEY_PIVOT_OFFSETS = (1.2, 0)
-    KEY_TILTS_DEGREES = (7, 5)
+    KEY_TILTS_DEGREES = (4.5, 6.5)
     KEY_OPEN_STANDING = (False, True)
-    KEY_HOLE_POSITIONS = (346.3, 370.1)
-    KEY_HOLE_DIAMETERS = (6.9, 7.1)
+    KEY_HOLE_POSITIONS = (358.9, 385.4)
+    KEY_HOLE_DIAMETERS = (9.5, 9.5)
     KEY_ANGLES_DEGREES = (-60, 0)
-    KEY_TOUCH_POSITIONS = (320, 343)
-    KEY_MAGNET_POSITIONS = (326.5, 350.5)
+    KEY_TOUCH_POSITIONS = (326.4, 355.9)
+    KEY_MAGNET_POSITIONS = (348, 363.4)
 
     LEVER_RING = 0
     LEVER_NUB_RADIUS = 1
-    LEVER_TILT_DEGREES = 9
+    LEVER_TILT_DEGREES = 5.5
     LEVER_PIVOT_OFFSET = -1.2
+    LEVER_LAP_CLEARANCE = 1
     LEVER_TAIL_THICKNESS = 2
-    LEVER_TOUCH_POSITION = 318
-    LEVER_CONTACT_POSITION = 345
+    LEVER_TOUCH_POSITION = 325
+    LEVER_CONTACT_POSITION = 357.9
 
     RING_SINK = 0.1
     RING_POWER = 0.3
     RING_LENGTH = 8
-    RING_POSITIONS = (335, 358.5)
+    RING_POSITIONS = (340.2, 371.4)
     RING_PIN_MARGIN = 3
     RING_SLOT_CLEARANCE = 0.4
 
-    REED_SOCKET_LENGTH = 20
-    REED_SOCKET_DIAMETER = 7.2
+    NECK_TAPER = 0.15
+    NECK_LENGTH = 18
+    NECK_CHAMFER = 0.5
+    NECK_DIAMETER = 15.5
 
-    STAPLE_BORE_DIAMETER = 4.7
+    CONE_TOP_DIAMETER = 7.2
+
+    UPPER_BORE_LENGTH = 80
+    UPPER_BORE_DIAMETERS = (4.8, 6.4)
+    UPPER_BORE_POSITIONS = (0, 40)
+
+    MOUTHPIECE_VOLUME = 2250
+    MOUTHPIECE_CHAMBER_LENGTH = 40
 
     BODY_SPLIT_AFTER_HOLE = 3
 
-    OUTER_TOP_DIAMETER = 14
-    OUTER_BOTTOM_DIAMETER = 26
+    OUTER_TOP_DIAMETER = 13.2
+    OUTER_BOTTOM_DIAMETER = 29.9
 
     BRASS_DIAMETER = 1
     BRASS_KEY_CLEARANCE = 0.3
     BRASS_RING_CLEARANCE = 0.4
 
-    BORE_HALF_ANGLE_DEGREES = 0.71
+    BORE_HALF_ANGLE_DEGREES = 0.85
 
     TONE_HOLE_MARGIN = 5
-    TONE_HOLE_POSITIONS = (98.1, 138.1, 178.1, 230.5, 261.9, 301.9)
+    TONE_HOLE_POSITIONS = (120.4, 158.4, 196.4, 249, 275.1, 310.9)
     TONE_HOLE_MIN_COLLAR = 0.8
-    TONE_HOLE_OUTER_RATIO = 0.6
-    TONE_HOLE_INNER_DIAMETERS = (3.7, 4.3, 5.5, 6.1, 6.7, 4.1)
+    TONE_HOLE_OUTER_RATIO = 0.5
+    TONE_HOLE_INNER_DIAMETERS = (5.4, 4.1, 4.8, 6.3, 6.7, 4.2)
 
     MAGNET_GAP = 0.5
     MAGNET_DIAMETER = 4
@@ -127,7 +139,7 @@ class Oboe:
 
     TENON_TAPER = 0.2
     TENON_CHAMFER = 0.5
-    TENON_THICKNESS = 2.5
+    TENON_THICKNESS = 1.6
     TENON_RECESS_DEPTH = 0.3
     TENON_RECESS_TIP_MARGIN = 1.5
     TENON_RECESS_SHOULDER_MARGIN = 1.5
@@ -135,15 +147,13 @@ class Oboe:
     def __init__(self, tenon=Tenon.FLAT):
         self.tenon = tenon
 
-        self.length = self.BODY_LENGTH + self.REED_SOCKET_LENGTH
+        self.length = self.BODY_LENGTH - self.NECK_LENGTH
 
         self.bore_taper = 2 * math.tan(math.radians(self.BORE_HALF_ANGLE_DEGREES))
 
-        self.bulb_length = self.JOINT_DEPTH + self.BULB_LIP + self.BULB_RISE
+        self.bulb_lengths = [self.JOINT_DEPTH + self.BULB_LIP + rise for rise in self.BULB_RISES]
 
-        first = self.z(self.TONE_HOLE_POSITIONS[0]) + self.hole_outer_diameter(0)/2
-
-        self.finial_bottom = (self.length - self.FINIAL_CAP_LENGTH + first)/2 - self.bulb_length/2
+        bell_bulb, self.bulb_length = self.bulb_lengths
 
         split = self.BODY_SPLIT_AFTER_HOLE
 
@@ -156,17 +166,29 @@ class Oboe:
 
         bottom = self.z(self.KEY_HOLE_POSITIONS[-1]) - self.pad_radius(self.KEY_HOLE_DIAMETERS[-1])
 
-        self.bell_joint_z = (bottom + vent)/2 + self.bulb_length/2
+        self.bell_joint_z = (bottom + vent)/2 + bell_bulb/2
 
         self.joints = (self.bell_joint_z, self.body_joint_z)
 
-    def z(self, position_from_reed_socket):
-        return self.BODY_LENGTH - position_from_reed_socket
+    def z(self, position_from_neck):
+        return self.BODY_LENGTH - position_from_neck
 
     def cone_radius(self, z):
-        return (self.STAPLE_BORE_DIAMETER + (self.BODY_LENGTH - z) * self.bore_taper) / 2
+        return (self.CONE_TOP_DIAMETER + (self.BODY_LENGTH - z) * self.bore_taper) / 2
+
+    @cached_property
+    def upper_bore(self):
+        nodes = [(diameter/2, self.z(position)) for diameter, position in zip(self.UPPER_BORE_DIAMETERS, self.UPPER_BORE_POSITIONS)]
+
+        bottom = self.z(self.UPPER_BORE_LENGTH)
+
+        return [(self.cone_radius(bottom), bottom), *reversed(nodes)]
 
     def bore_radius(self, z):
+        for (below, bottom), (above, top) in zip(self.upper_bore, self.upper_bore[1:]):
+            if bottom < z <= top:
+                return below + (above - below) * (z - bottom) / (top - bottom)
+
         flare = self.tube_radius(0) + self.BELL_SWELL - self.BELL_WALL - self.cone_radius(0)
 
         return self.cone_radius(z) + flare * self.bell_swell(z) / self.BELL_SWELL
@@ -199,8 +221,8 @@ class Oboe:
 
         return height * math.sin(math.pi * sweep * (z - bottom) / (top - bottom)) ** power
 
-    def bulb(self, z, bottom):
-        return self.onion(z, bottom, bottom + self.bulb_length, self.BULB_SWELL, 1, self.BULB_POWER)
+    def bulb(self, z, joint, length):
+        return self.onion(z, joint - length, joint, self.BULB_SWELL, 1, self.BULB_POWER)
 
     def bell_swell(self, z):
         if z >= self.BELL_LENGTH:
@@ -208,19 +230,19 @@ class Oboe:
 
         lip = self.BELL_LIP_DEPTH * max(1 - z / self.BELL_LIP_LENGTH, 0) ** self.BELL_LIP_POWER
 
-        return self.BELL_SWELL * (1 - max(z, 0) / self.BELL_LENGTH) ** self.BELL_POWER - lip
+        rise = self.ease(self.BELL_STEEPNESS * (1 - max(z, 0) / self.BELL_LENGTH)) / self.ease(self.BELL_STEEPNESS)
+
+        return self.BELL_SWELL * rise ** self.BELL_POWER - lip
 
     def outer_radius(self, z):
         radius = self.tube_radius(z)
 
-        for joint in self.joints:
-            radius += self.bulb(z, joint - self.bulb_length)
-
-        radius += self.bulb(z, self.finial_bottom)
+        for joint, length in zip(self.joints, self.bulb_lengths):
+            radius += self.bulb(z, joint, length)
 
         cap = self.length - self.FINIAL_CAP_LENGTH
 
-        radius += self.FINIAL_CAP_SWELL * min(max((z - cap) / self.FINIAL_CAP_LENGTH, 0), 1) ** self.BELL_POWER
+        radius += self.FINIAL_CAP_SWELL * min(max((z - cap) / self.FINIAL_CAP_LENGTH, 0), 1) ** self.FINIAL_CAP_POWER
 
         return radius + self.bell_swell(z)
 
@@ -341,7 +363,7 @@ class Oboe:
     def key_lift(self, index):
         pad, pivot, touch, magnet, face, bottom, closed, end, tilt = self.key_frame(index)
 
-        return math.copysign(math.degrees(math.atan(self.KEY_PAD_LIFT / abs(pad - pivot))), pad - pivot)
+        return math.copysign(math.degrees(math.atan(self.KEY_PAD_LIFTS[index] / abs(pad - pivot))), pad - pivot)
 
     def rest_point(self, index, z, x):
         z, x = self.key_point(index, z, x)
@@ -370,9 +392,11 @@ class Oboe:
 
         z, axis = self.key_axis(index)
 
-        surface = self.swing(*self.key_point(index, magnet, top), z, axis, self.key_lift(index))[0]
+        lift = 0 if closed else self.key_lift(index)
 
-        base = self.swing(*self.swing(surface, self.outer_radius(surface) - 1, z, axis, -self.key_lift(index)), end, bottom, -tilt)[1] - radius
+        surface = self.rest_point(index, magnet, top)[0]
+
+        base = self.swing(*self.swing(surface, self.outer_radius(surface) - 1, z, axis, -lift), end, bottom, -tilt)[1] - radius
 
         boss = (
             cq.Workplane('YZ')
@@ -383,12 +407,17 @@ class Oboe:
 
         pocket = self.magnet_pocket(top - self.MAGNET_THICKNESS - self.MAGNET_POCKET_CLEARANCE, magnet)
 
-        return self.turn(self.opened(boss, index), index), self.turn(self.opened(pocket, index), index)
+        return self.turn(self.rested(boss, index), index), self.turn(self.rested(pocket, index), index)
 
-    def opened(self, shape, index):
+    def rested(self, shape, index):
+        shape = self.tilted(shape, index)
+
+        if not self.KEY_OPEN_STANDING[index]:
+            return shape
+
         z, axis = self.key_axis(index)
 
-        return self.tilted(shape, index).rotate((axis, 0, z), (axis, 1, z), self.key_lift(index))
+        return shape.rotate((axis, 0, z), (axis, 1, z), self.key_lift(index))
 
     def key_ring(self, number):
         center = self.z(self.RING_POSITIONS[number])
@@ -513,7 +542,7 @@ class Oboe:
         if closed:
             bar = bar.union(self.drop(touch, toward))
         else:
-            step = magnet + toward * self.KEY_WIDTH/2
+            step = self.z(self.LEVER_CONTACT_POSITION) - toward * (self.LEVER_NUB_RADIUS + self.LEVER_LAP_CLEARANCE)
 
             bar = bar.cut(cq.Workplane('YZ').rect(self.KEY_WIDTH + 2, abs(tip - step) + 2).extrude(self.KEY_RECESS_DEPTH).translate((0, 0, (step + tip + toward * 2)/2)))
 
@@ -597,7 +626,7 @@ class Oboe:
 
         bottom = top - self.LEVER_TAIL_THICKNESS
 
-        step = self.z(self.RING_POSITIONS[self.LEVER_RING]) - toward * (self.RING_LENGTH/2 + self.LEVER_NUB_RADIUS)
+        step = self.z(self.KEY_TOUCH_POSITIONS[index]) + toward * self.LEVER_LAP_CLEARANCE
 
         notch = cq.Workplane('YZ').rect(self.KEY_WIDTH + 2, abs(step - tail) + 1).extrude(self.KEY_THICKNESS).translate((top, 0, (step + tail - toward)/2))
 
@@ -632,7 +661,18 @@ class Oboe:
 
             outline = outline.spline(points[1:], includeCurrent=True)
 
-        return outline.lineTo(0, self.length).close().revolve(360, (0, 0, 0), (0, 1, 0))
+        neck = self.NECK_DIAMETER/2
+
+        tip = neck - self.NECK_TAPER
+
+        outline = (
+            outline
+            .lineTo(neck, self.length)
+            .lineTo(tip, self.BODY_LENGTH - self.NECK_CHAMFER)
+            .lineTo(tip - self.NECK_CHAMFER, self.BODY_LENGTH)
+        )
+
+        return outline.lineTo(0, self.BODY_LENGTH).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
     @cached_property
     def tube(self):
@@ -646,10 +686,9 @@ class Oboe:
             cq.Workplane('XZ')
             .polyline([(0, -overshoot), (flare[0][0], -overshoot), flare[0]])
             .spline(flare[1:], includeCurrent=True)
-            .lineTo(self.cone_radius(self.BODY_LENGTH), self.BODY_LENGTH)
-            .lineTo(self.REED_SOCKET_DIAMETER/2, self.BODY_LENGTH)
-            .lineTo(self.REED_SOCKET_DIAMETER/2, self.length + overshoot)
-            .lineTo(0, self.length + overshoot)
+            .polyline(self.upper_bore, includeCurrent=True)
+            .lineTo(self.upper_bore[-1][0], self.BODY_LENGTH + overshoot)
+            .lineTo(0, self.BODY_LENGTH + overshoot)
             .close()
             .revolve(360, (0, 0, 0), (0, 1, 0))
         )
@@ -734,7 +773,7 @@ class Oboe:
         ])
 
     def upper_body(self):
-        return self.piece(self.body_joint_z, self.length).union(self.tenon_tube(self.body_joint_z))
+        return self.piece(self.body_joint_z, self.BODY_LENGTH).union(self.tenon_tube(self.body_joint_z))
 
     def lower_body(self):
         return (

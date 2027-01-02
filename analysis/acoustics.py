@@ -261,6 +261,11 @@ class Model:
 
             bottom = z
 
+        if hasattr(oboe, 'MOUTHPIECE_VOLUME'):
+            chamber = oboe.MOUTHPIECE_CHAMBER_LENGTH
+
+            return cylinder(load, frequencies, math.sqrt(oboe.MOUTHPIECE_VOLUME / chamber / math.pi) / 1000, chamber / 1000)
+
         count = math.ceil(self.apex_length / SLICE_LENGTH)
         step = self.apex_length / count
 
